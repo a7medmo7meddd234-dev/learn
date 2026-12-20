@@ -1,8 +1,8 @@
 const SITE_NAME='أكاديمية التميز'; // غيّر الاسم من هنا فقط
 const TEACHER_NAME='اسم المدرس'; // اكتب اسم المدرس هنا
 const TEACHER_ROLE='مدرس اللغة العربية';
-// بيانات التواصل: عدّلها قبل نشر الموقع
-const WHATSAPP_NUMBER='201000000000'; // اكتب الرقم الدولي بدون +
+// بيانات التواصل: استبدل القيم التجريبية ببياناتك الحقيقية قبل النشر
+const WHATSAPP_NUMBER='201000000000'; // مثال بصيغة دولية بدون +
 const TELEGRAM_URL='https://t.me/';
 const WHATSAPP_LINK=`https://wa.me/${WHATSAPP_NUMBER}`;
 const $=q=>document.querySelector(q),N=n=>Number(n).toLocaleString('en-US'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -24,39 +24,9 @@ const C0=[{id:'c1',t:'كورس التأسيس الشامل',g:'تالتة ثان
 let C,LS,Q;const sync=()=>{C=db.C;Q=db.Q;LS=C.flatMap(c=>c.L.map(l=>({id:l[0],t:l[1],dur:l[2],pre:l[3]||null,min:l[4]||0,v:l[5]||'',f:l[6]||'',c:c.id})))};
 const Q0=[{t:'mcq',q:'ما إعراب (مدركون) في: إن المصريين مدركون؟',o:['خبر إن مرفوع','اسم منصوب','نعت'],a:0},{t:'tf',q:'خبر المبتدأ قد يكون جملة أو شبه جملة.',o:['صح','خطأ'],a:0},{t:'mcq',q:'كان وأخواتها تنصب:',o:['المبتدأ','الخبر','لا شيء'],a:1},{t:'essay',q:'اشرح قاعدة كان وأخواتها.',pts:2}];
 const EXAM_MIN=10;
-const DEFAULT_DB={users:[{phone:'01000000000',pass:'admin123',name:'مدير المنصة الأول',par:'01100000000',role:'admin',code:'ST-1000',wallet:300,points:0,extra:0,dev:null,tok:null,ban:0,at:Date.now()}],vox:[{c:'BAYAN2345XYZ',v:200,b:'تجريبي',on:1,by:null},{c:'TEST4567WXYZ',v:100,b:'تجريبي',on:1,by:null}],tx:[],tk:[],notes:[],prog:{},res:[],ex:{},dr:{},used:{},enr:[],cp:[{c:'BAYAN10',p:10}],seq:1001};
-let db;
-try{
-  const stored=localStorage.getItem(K)||localStorage.getItem('bayan_v3');
-  db=stored?JSON.parse(stored):null;
-}catch(err){
-  try{const broken=localStorage.getItem(K)||localStorage.getItem('bayan_v3');if(broken)localStorage.setItem('bavly_v4_recovery_backup',broken)}catch(_){}
-  console.warn('تعذر قراءة بيانات التخزين القديمة؛ سيتم فتح نسخة افتراضية آمنة.',err);
-  db=null;
-}
-if(!db||typeof db!=='object'||Array.isArray(db))db=JSON.parse(JSON.stringify(DEFAULT_DB));
-for(const [key,value] of Object.entries(DEFAULT_DB)){
-  if(db[key]===undefined||db[key]===null)db[key]=JSON.parse(JSON.stringify(value));
-  else if(Array.isArray(value)&&!Array.isArray(db[key]))db[key]=JSON.parse(JSON.stringify(value));
-  else if(value&&typeof value==='object'&&!Array.isArray(value)&&(typeof db[key]!=='object'||Array.isArray(db[key])))db[key]=JSON.parse(JSON.stringify(value));
-}
-if(!db.users.length)db.users=JSON.parse(JSON.stringify(DEFAULT_DB.users));
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(db));return true}catch(err){console.warn('تعذر حفظ البيانات في هذا المتصفح',err);return false}};
-db.C=Array.isArray(db.C)?db.C:JSON.parse(JSON.stringify(C0));
-db.C=db.C.filter(c=>c&&typeof c==='object').map((c,i)=>({...c,id:c.id||('legacy-course-'+i),t:c.t||'كورس بدون اسم',g:c.g||'تالتة ثانوي',p:Number(c.p)||0,ty:c.ty||'free',i:c.i||'📘',h:Number(c.h)||0,r:Number(c.r)||0,s:Number(c.s)||0,d:c.d||'',L:(Array.isArray(c.L)?c.L:[]).filter(l=>Array.isArray(l)&&l.length>=3)}));
-db.Q=Array.isArray(db.Q)?db.Q.filter(q=>q&&typeof q==='object'):JSON.parse(JSON.stringify(Q0));
-db.cp=Array.isArray(db.cp)?db.cp:[];
-db.users=db.users.filter(u=>u&&typeof u==='object');
-db.vox=db.vox.filter(x=>x&&typeof x==='object');
-db.tx=db.tx.filter(x=>x&&typeof x==='object');
-db.tk=db.tk.filter(x=>x&&typeof x==='object');
-db.notes=db.notes.filter(x=>x&&typeof x==='object');
-db.res=db.res.filter(x=>x&&typeof x==='object');
-db.enr=db.enr.filter(x=>x&&typeof x==='object');
-for(const key of ['prog','ex','dr','used'])if(!db[key]||typeof db[key]!=='object'||Array.isArray(db[key]))db[key]={};
-for(const u of db.users){u.points=Number(u.points)||0;u.wallet=Number(u.wallet)||0;u.extra=Number(u.extra)||0;u.ban=Number(u.ban)||0;u.role=u.role||'student';u.name=u.name||'طالب';}
-if(!db.users.some(u=>u.role==='admin'))db.users.unshift(JSON.parse(JSON.stringify(DEFAULT_DB.users[0])));
-sync();
+let db=JSON.parse(localStorage.getItem(K)||localStorage.getItem('bayan_v3')||'null')||{users:[{phone:'01000000000',pass:'admin123',name:'مدير المنصة الأول',par:'01100000000',role:'admin',code:'ST-1000',wallet:300,points:0,extra:0,dev:null,tok:null,ban:0,at:Date.now()}],vox:[{c:'BAYAN2345XYZ',v:200,b:'تجريبي',on:1,by:null},{c:'TEST4567WXYZ',v:100,b:'تجريبي',on:1,by:null}],tx:[],tk:[],notes:[],prog:{},res:[],ex:{},dr:{},used:{},enr:[],cp:[{c:'BAYAN10',p:10}],seq:1001};
+const save=()=>localStorage.setItem(K,JSON.stringify(db));
+db.C=db.C||JSON.parse(JSON.stringify(C0));db.Q=db.Q||JSON.parse(JSON.stringify(Q0));db.cp=db.cp||[];sync();
 if(!db.seeded){db.seeded=1;const B={extra:0,dev:null,tok:null,ban:0,at:Date.now(),role:'student',par:'01100000001'};db.users.push({...B,phone:'01012345678',pass:'123456',name:'أحمد محمد علي حسن',code:'ST-1001',wallet:300,points:120},...[['سارة أحمد محمود علي',980],['يوسف خالد إبراهيم سعيد',910],['مريم محمد حسن عبدالله',860],['عمر طارق مصطفى كمال',790],['نور الهدى سامي فتحي رضا',720]].map((x,k)=>({...B,phone:'0101111110'+k,pass:'x'+k+'xxxx',name:x[0],code:'ST-'+(1002+k),wallet:0,points:x[1]})));db.tx.push({p:'01012345678',type:'هدية ترحيب',amt:300,note:'رصيد ترحيبي 🎁',d:new Date().toLocaleString('ar-EG')});db.enr.push({u:'01012345678',c:'c1'});db.seq=1010;save()}
 const fp=()=>sessionStorage.fake||localStorage.fp||(localStorage.fp=Math.random().toString(36).slice(2));
 const U=p=>db.users.find(u=>u.phone===p);
@@ -160,7 +130,7 @@ function landing(){F={q:'',g:'الكل'};PT={base:()=>1,card:cardL};return `<div
 <div class="cta rv"><h2>جاهز تبدأ؟ سجل دلوقتي واستلم 300 جنيه هدية 🎁</h2><a class="btn" href="#/register" style="background:#fff;color:var(--m);margin-top:14px;font-size:18px;padding:14px 34px">أنشئ حسابك مجاناً</a></div></div>${FOOT()}`}
 const authP=(m)=>`<div class="auth"><div>${SITE_NAME}<br><small style="font-size:20px">جاهز للمذاكرة؟</small></div><div><a class="logo" href="#/">← الرئيسية</a><h2 style="margin-top:20px">${m?'حساب جديد':'أهلاً تاني! جاهز للمذاكرة؟'}</h2>${m?`<label>الاسم رباعي بالعربي</label><input id="n"><label>رقم الطالب</label><input id="p" inputmode="numeric"><label>رقم ولي الأمر</label><input id="pp" inputmode="numeric"><label>كلمة السر</label><input id="w" type="password"><p class="err" id="e"></p><button class="btn b" onclick="register()">إنشاء الحساب</button><p style="margin-top:14px">عندك حساب؟ <a href="#/login" style="color:var(--m)">سجل دخول</a></p>`:`<div class="tabs"><a class="on" id="t1" href="javascript:tabL(1)">برقم التليفون</a><a id="t2" href="javascript:tabL(2)">بالكود</a></div><label id="ll">رقم الهاتف</label><input id="lp"><div id="pw"><label>كلمة السر</label><input id="lw" type="password"></div><p class="err" id="e"></p><button class="btn b" onclick="login(null,null,window.byc)">تسجيل الدخول</button><p style="margin-top:14px">مفيش حساب؟ <a href="#/register" style="color:var(--m)">أنشئ حسابك الآن!</a></p><p class="mu" style="margin-top:20px">أدمن تجريبي: 01000000000 / admin123 — <a href="javascript:sessionStorage.fake='dev2';toast('تم محاكاة جهاز آخر')" style="text-decoration:underline">محاكاة جهاز آخر</a></p>`}</div></div>`;
 window.tabL=n=>{window.byc=n===2;$('#t1').className=n==1?'on':'';$('#t2').className=n==2?'on':'';$('#ll').textContent=n==2?'كود الطالب (ST-1001)':'رقم الهاتف';$('#pw').style.display=n==2?'none':'block'};
-function renderCore(){const app=$('#app'),h=location.hash.slice(2)||'',[r,a,b]=h.split('/'),u=me();clearInterval(window.xt);if(r!=='class'){clearInterval(pl.i);pl.i=null}
+function render(){const app=$('#app'),h=location.hash.slice(2)||'',[r,a,b]=h.split('/'),u=me();document.title=(r==='login'?'تسجيل الدخول':r==='register'?'إنشاء حساب':r==='admin'?'لوحة الإدارة':r==='course'?'تفاصيل الكورس':r==='class'?'قاعة المحاضرة':r==='exam'?'الامتحان':r==='home'?'لوحة الطالب':'الرئيسية')+' | '+SITE_NAME;clearInterval(window.xt);if(r!=='class'){clearInterval(pl.i);pl.i=null}
 if(!r&&!u){app.innerHTML=landing();return}if(r==='login'){app.innerHTML=authP(0);return}if(r==='register'){app.innerHTML=authP(1);return}if(!u){location.hash='#/login';return}
 if(!r){location.hash='#/home';return}let o='';
 if(r==='home'){const m=C.filter(c=>enrolled(u.phone,c.id)),nx=m.flatMap(c=>c.L.map(x=>LS.find(y=>y.id==x[0]))).find(l=>!db.prog[u.phone+l.id]?.done&&unlock(l,u).ok),F={q:'',g:'الكل'};PT={base:c=>!enrolled(u.phone,c.id),card:c=>cardC(c,u)};o=`<div class="wel"><h1>أهلاً ${esc(u.name.split(' ')[0])} 👋</h1><p>${new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})} · يلا نذاكر النهاردة!</p>${nx?`<a class="btn" style="background:#fff;color:var(--t2);margin-top:10px" href="#/class/${nx.id}" onclick="startPlay('${nx.id}');return false">▶ كمّل: ${esc(nx.t)}</a>`:''}</div><div class="grid" style="margin-bottom:20px">${[['⭐','نقاطك',u.points],['📚','كورساتك',m.length],['💰','رصيدك',N(u.wallet)+' ج'],['🪪','كود الطالب',u.code]].map(x=>`<div class="card st hv rv"><span class="ic">${x[0]}</span><div><span class="mu">${x[1]}</span><h1>${x[2]}</h1></div></div>`).join('')}</div><h2>الكورسات اللي مشترك فيها</h2>${m.length?`<div class="grid">${m.map(c=>cardC(c,u)).join('')}</div>`:'<div class="card">لسه مشتركتش في كورس. <a href="#/courses/platform" style="color:var(--m)">تصفح الكورسات</a></div>'}<h2 style="margin-top:24px">استكشف كل الكورسات ✨</h2>${fbar()}<div class="grid" id="cg">${C.filter(c=>!enrolled(u.phone,c.id)).map(c=>cardC(c,u)).join('')}</div><h2 style="margin-top:24px">لوحة الشرف</h2>${leaders()}`}
@@ -187,8 +157,6 @@ if(s==='faq')b=FAQ.map(f=>`<div class="card" style="margin-bottom:10px"><b>${f[0
 o=`<h1>حسابي</h1><div class="tabs">${opt.map(x=>`<a class="${s==x[0]?'on':''}" href="#/account/${x[0]}">${x[1]}</a>`).join('')}</div>${b}`}
 else if(r==='admin'){if(u.role!=='admin'&&!sessionStorage.adm){location.hash='#/home';return}o=adminP()}
 app.innerHTML=shell(o,r,u)}
-function hideLoader(){const l=$('#ld');if(l){l.style.opacity='0';setTimeout(()=>l.remove(),350)}}
-function render(){try{renderCore();hideLoader()}catch(err){console.error('حدث خطأ أثناء عرض المنصة:',err);const app=$('#app');if(app)app.innerHTML='<section class="app-error" role="alert"><h2>حصلت مشكلة أثناء فتح المنصة</h2><p>جرّب تحديث الصفحة. لو استمرت المشكلة، امسح بيانات الموقع المؤقتة أو تواصل مع الدعم.</p><button class="btn m" onclick="location.reload()">إعادة تحميل الصفحة</button></section>';hideLoader()}}
 const txT=p=>`<div class="card"><table><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>تفاصيل</th></tr>${db.tx.filter(x=>x.p===p).map(x=>`<tr><td>${x.d}</td><td>${x.type}</td><td class="${x.amt>0?'ok':''}">${x.amt}</td><td>${esc(x.note)}</td></tr>`).join('')||'<tr><td colspan=4>لا توجد عمليات</td></tr>'}</table></div>`;
 let AT='main',AS='';
 const ATS=[['main','نظرة عامة'],['stu','الطلاب'],['crs','الكورسات'],['qs','الأسئلة'],['cp','الكوبونات']];
@@ -222,31 +190,23 @@ document.documentElement.dataset.t=localStorage.th||'';
 addEventListener('hashchange',render);addEventListener('DOMContentLoaded',()=>{render();setInterval(()=>{const w=$('#wm');if(w){w.style.left=Math.random()*70+'%';w.style.top=Math.random()*80+'%'}},5000)});
 addEventListener('keydown',e=>{if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&'IJC'.includes(e.key)))e.preventDefault()});
 
-const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('[data-n]').forEach(cnt);io.unobserve(e.target)}}),{threshold:.1}):{observe:e=>e.classList.add('in'),unobserve:()=>{}};
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('[data-n]').forEach(cnt);io.unobserve(e.target)}}),{threshold:.1});
 function cnt(el){const n=+el.dataset.n,s=el.dataset.s||'';let t0;const f=ts=>{t0=t0||ts;const k=Math.min(1,(ts-t0)/1400);el.textContent=N(Math.round(n*(1-Math.pow(1-k,3))))+s;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-addEventListener('DOMContentLoaded',()=>{if('MutationObserver' in window&&$('#app'))new MutationObserver(()=>document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))).observe($('#app'),{childList:true,subtree:true});document.querySelectorAll('.rv').forEach(e=>io.observe(e));setTimeout(hideLoader,1200)});
-setTimeout(hideLoader,3500);
+addEventListener('DOMContentLoaded',()=>{new MutationObserver(()=>document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))).observe($('#app'),{childList:true,subtree:true});document.querySelectorAll('.rv').forEach(e=>io.observe(e));setTimeout(()=>{const l=$('#ld');if(l){l.style.opacity=0;setTimeout(()=>l.remove(),500)}},700)});
 document.addEventListener('mousemove',e=>{const h=e.target.closest&&e.target.closest('.hh');if(!h)return;const r=h.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;h.style.setProperty('--ry',(-8+x*16)+'deg');h.style.setProperty('--rx',(4-y*12)+'deg')});
 
-addEventListener('error',e=>{console.error('خطأ JavaScript:',e.message);hideLoader()});
-addEventListener('unhandledrejection',e=>{console.error('عملية غير مكتملة:',e.reason);hideLoader()});
-
-// تحسينات واجهة إضافية آمنة
+// تحسينات تجربة الاستخدام وإمكانية الوصول
 addEventListener('DOMContentLoaded',()=>{
-  const topBtn=document.getElementById('backTop');
-  const updateTop=()=>{if(topBtn)topBtn.classList.toggle('visible',window.scrollY>420)};
-  addEventListener('scroll',updateTop,{passive:true});updateTop();
-  if(topBtn)topBtn.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+ const topBtn=document.getElementById('backTop');
+ const updateTop=()=>topBtn?.classList.toggle('visible',window.scrollY>420);
+ addEventListener('scroll',updateTop,{passive:true}); updateTop();
+ topBtn?.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 });
 document.addEventListener('click',e=>{
-  const summary=e.target&&e.target.closest?e.target.closest('.faq-item summary'):null;
-  if(!summary)return;
-  const current=summary.parentElement;
-  document.querySelectorAll('.faq-item[open]').forEach(item=>{if(item!==current)item.removeAttribute('open')});
+ const summary=e.target.closest('.faq-item summary'); if(!summary)return;
+ const current=summary.parentElement;
+ document.querySelectorAll('.faq-item[open]').forEach(item=>{if(item!==current)item.removeAttribute('open')});
 });
 addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&String(e.key).toLowerCase()==='k'){
-    const search=document.querySelector('#sq');
-    if(search){e.preventDefault();search.focus();search.scrollIntoView({behavior:'smooth',block:'center'});}
-  }
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){const search=document.querySelector('#sq');if(search){e.preventDefault();search.focus();search.scrollIntoView({behavior:'smooth',block:'center'});}}
 });
