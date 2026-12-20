@@ -16,11 +16,11 @@
    كل الدوال بترجّع { ok, msg, data } عشان الفرونت يتعامل معاها بنفس الشكل.
    ===================================================================== */
 
-const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
-const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+const SUPABASE_URL = 'https://qqtutehokzjbyosdoftj.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_rCqrFKCYBd0b1fM1whryvA_qnP7gkBk';
 
 const MT = (() => {
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = supabase.createClient(https://qqtutehokzjbyosdoftj.supabase.co,sb_publishable_rCqrFKCYBd0b1fM1whryvA_qnP7gkBk);
 
   // ---------- أدوات داخلية ----------
   const fakeEmail = (phone) => `${String(phone).trim()}@mutamayez.app`;
