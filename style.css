@@ -203,21 +203,3 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.06;pointer-ev
 #ld.loader-hidden{opacity:0;visibility:hidden;pointer-events:none}
 .loader-brand small{display:block;text-align:center;line-height:1.8}
 @media(prefers-reduced-motion:reduce){#ld{transition:none}}
-
-
-/* تحسينات تسجيل الدخول وإظهار كلمة المرور */
-.auth{background:var(--bg);gap:0}
-.auth>div:first-child{background:radial-gradient(circle at 20% 20%,#ffffff22,transparent 35%),linear-gradient(145deg,#1e3a8a,#101b42);font-size:clamp(30px,4vw,48px);line-height:1.5}
-.auth>div:last-child{max-width:540px;padding:clamp(22px,5vw,52px);background:var(--c);border:1px solid var(--bd);border-radius:24px;box-shadow:0 18px 55px #0f172a18;margin:34px auto}
-.auth h2{font-size:clamp(23px,3vw,30px);line-height:1.5;color:var(--tx)}
-.auth label{display:block;margin:14px 0 5px}
-.auth input{border:1px solid var(--bd);border-radius:12px;background:var(--bg);min-height:48px;padding:12px 14px;margin:0}
-.auth input:focus{border-color:var(--t);box-shadow:0 0 0 3px #0d948822}
-.auth .tabs{margin:18px 0}
-.auth .btn.b{min-height:49px;border-radius:12px;margin-top:12px;font-size:16px}
-.password-wrap{position:relative;display:flex;align-items:center;width:100%;margin:6px 0 12px}
-.password-wrap input{width:100%;padding-inline-end:54px!important}
-.pass-toggle{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--tx);font-size:19px;cursor:pointer;width:38px;height:38px;border-radius:9px}
-.pass-toggle:hover{background:var(--bd)}
-.auth .err{min-height:20px;color:#dc2626;font-size:13px}
-@media(max-width:800px){.auth{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:16px}.auth>div:last-child{margin:0;max-width:500px;width:100%;padding:24px 20px;border-radius:20px}.auth>div:first-child{display:none}}
