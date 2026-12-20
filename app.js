@@ -193,7 +193,7 @@ addEventListener('keydown',e=>{if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&'IJC'.i
 
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('[data-n]').forEach(cnt);io.unobserve(e.target)}}),{threshold:.1});
 function cnt(el){const n=+el.dataset.n,s=el.dataset.s||'';let t0;const f=ts=>{t0=t0||ts;const k=Math.min(1,(ts-t0)/1400);el.textContent=N(Math.round(n*(1-Math.pow(1-k,3))))+s;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-addEventListener('DOMContentLoaded',()=>{new MutationObserver(()=>document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))).observe($('#app'),{childList:true,subtree:true});document.querySelectorAll('.rv').forEach(e=>io.observe(e));requestAnimationFrame(()=>{const l=$('#ld');if(l){l.style.opacity=0;setTimeout(()=>l.remove(),180)}})});
+addEventListener('DOMContentLoaded',()=>{new MutationObserver(()=>document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))).observe($('#app'),{childList:true,subtree:true});document.querySelectorAll('.rv').forEach(e=>io.observe(e));requestAnimationFrame(()=>{const l=$('#ld');if(l){l.style.opacity=0;setTimeout(()=>{const l=$('#ld');if(l){l.style.opacity=0;setTimeout(()=>l.remove(),500)}},1000))});
 document.addEventListener('mousemove',e=>{const h=e.target.closest&&e.target.closest('.hh');if(!h)return;const r=h.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;h.style.setProperty('--ry',(-8+x*16)+'deg');h.style.setProperty('--rx',(4-y*12)+'deg')});
 
 // تحسينات تجربة الاستخدام وإمكانية الوصول
