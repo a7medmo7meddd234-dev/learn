@@ -20,7 +20,7 @@ const SUPABASE_URL = 'https://qqtutehokzjbyosdoftj.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_rCqrFKCYBd0b1fM1whryvA_qnP7gkBk';
 
 const MT = (() => {
-  const sb = supabase.createClient(https://qqtutehokzjbyosdoftj.supabase.co,sb_publishable_rCqrFKCYBd0b1fM1whryvA_qnP7gkBk);
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   // ---------- أدوات داخلية ----------
   const fakeEmail = (phone) => `${String(phone).trim()}@mutamayez.app`;
