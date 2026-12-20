@@ -1,10 +1,17 @@
-# منصة البيان
+# منصة عمك بافلي
 نسخة تجريبية كاملة (بدون قاعدة بيانات، تعمل على localStorage). افتح index.html.
 - أدمن: 01000000000 / admin123 (رصيد 300 ج)
 - طالب تجريبي: 01012345678 / 123456 (رصيد 300 ج)
 - أي حساب جديد بياخد 300 ج هدية ترحيب
 - أكواد شحن تجريبية: BAYAN2345XYZ (200) و TEST4567WXYZ (100) | كوبون خصم: BAYAN10
 ## الرفع على GitHub
-git init && git add . && git commit -m "Al-Bayan platform" && git branch -M main
-git remote add origin https://github.com/USERNAME/albayan.git && git push -u origin main
+git init && git add . && git commit -m "Bavly platform" && git branch -M main
+git remote add origin https://github.com/USERNAME/bavly.git && git push -u origin main
 ثم: Settings > Pages > Branch: main لنشر الموقع مجاناً.
+
+## الإصدار v4
+- هوية جديدة: أزرق ملكي + ذهبي، وضع ليلي، شريط تنقل سفلي للموبايل، وقائمة جانبية (Drawer) في الصفحة الرئيسية.
+- بحث وفلترة الكورسات، غرفة مذاكرة بعمودين (YouTube / MP4 / محاكاة) وزر ملزمة PDF.
+- امتحانات بشريط أسئلة وعرض الإجابات الصحيحة بعد التسليم.
+- لوحة الأدمن: كورسات ومحاضرات وأسئلة وكوبونات تتحفظ في localStorage، وبحث في الطلاب.
+- ملاحظة: الأكواد والكوبونات التجريبية كما هي (BAYAN2345XYZ / TEST4567WXYZ / BAYAN10).
