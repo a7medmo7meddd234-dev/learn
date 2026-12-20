@@ -298,3 +298,20 @@ addEventListener('DOMContentLoaded',async()=>{
   const l=$('#ld');if(l){l.style.opacity=0;setTimeout(()=>l.remove(),400)}
   setInterval(()=>{const w=$('#wm');if(w){w.style.left=Math.random()*70+'%';w.style.top=Math.random()*80+'%'}},5000);
 });
+// ==================== 12. الأنيميشن والمؤثرات وتجربة الاستخدام ====================
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('[data-n]').forEach(cnt);io.unobserve(e.target)}}),{threshold:.1});
+function cnt(el){const n=+el.dataset.n,s=el.dataset.s||'';let t0;const f=ts=>{t0=t0||ts;const k=Math.min(1,(ts-t0)/1400);el.textContent=N(Math.round(n*(1-Math.pow(1-k,3))))+s;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+addEventListener('DOMContentLoaded',()=>{
+  new MutationObserver(()=>document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))).observe($('#app'),{childList:true,subtree:true});
+  document.querySelectorAll('.rv').forEach(e=>io.observe(e));
+  const topBtn=document.getElementById('backTop');
+  const updateTop=()=>topBtn?.classList.toggle('visible',window.scrollY>420);
+  addEventListener('scroll',updateTop,{passive:true});updateTop();
+  topBtn?.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+});
+
+document.addEventListener('mousemove',e=>{const h=e.target.closest&&e.target.closest('.hh');if(!h)return;const r=h.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;h.style.setProperty('--ry',(-8+x*16)+'deg');h.style.setProperty('--rx',(4-y*12)+'deg')});
+document.addEventListener('click',e=>{const summary=e.target.closest('.faq-item summary');if(!summary)return;const current=summary.parentElement;document.querySelectorAll('.faq-item[open]').forEach(item=>{if(item!==current)item.removeAttribute('open')})});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){const search=document.querySelector('#sq');if(search){e.preventDefault();search.focus();search.scrollIntoView({behavior:'smooth',block:'center'})}}});
+
