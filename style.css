@@ -197,3 +197,9 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.06;pointer-ev
 @media(max-width:900px){.hero{grid-template-columns:1fr;gap:12px}.hero>div:first-child{text-align:center}.hero>div:first-child .row{justify-content:center}.hh{padding:48px 18px}.gc{transform:none}}
 @media(max-width:520px){.hero h1{font-size:clamp(28px,8vw,38px)}.hh{padding:40px 8px}.gc{padding:17px}.teacher-profile{justify-content:center}.teacher-badge{display:none}.fl{font-size:11px;padding:7px 10px}.f1{top:0;right:2%}.f2{bottom:0;left:2%}.f3{right:2%;bottom:0}#backTop{right:12px;bottom:94px;width:42px;height:42px}}
 @media(prefers-reduced-motion:reduce){#backTop,.skip-link,.faq-item summary:after{transition:none}}
+
+/* Intro screen: keep the academy identity visible briefly and fade smoothly */
+#ld{opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+#ld.loader-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loader-brand small{display:block;text-align:center;line-height:1.8}
+@media(prefers-reduced-motion:reduce){#ld{transition:none}}
