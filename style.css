@@ -66,7 +66,7 @@ main{animation:pg .45s ease}@keyframes pg{from{opacity:0;transform:translateY(14
 #toast{display:block!important;opacity:0;pointer-events:none;transform:translate(-50%,30px);transition:all .4s cubic-bezier(.2,1.4,.4,1)}#toast.show{opacity:1;transform:translate(-50%,0)}
 .tg{animation:pu 2s infinite}@keyframes pu{0%{box-shadow:0 0 0 0 #2a8bf288}100%{box-shadow:0 0 0 20px #2a8bf200}}
 .cf{position:fixed;top:-10px;width:10px;height:14px;z-index:999;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
-#ld{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#3155ad 0,#1E3A8A 55%,#12275f 100%);display:grid;place-items:center;z-index:999;transition:opacity .5s}
+#ld{position:fixed;inset:0;background:radial-gradient(circle at 50% 42%,#3155ad 0,#1E3A8A 55%,#12275f 100%);display:grid;place-items:center;z-index:999;transition:opacity .15s ease}
 .loader-brand{display:flex;flex-direction:column;align-items:center;gap:13px;color:#fff;font-family:Tajawal,Cairo,sans-serif;font-size:25px;font-weight:800;letter-spacing:.2px}
 .loader-mark{width:76px;height:76px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:24px;background:#ffffff18;box-shadow:0 12px 38px #07183f55;font-size:38px;animation:loaderFloat 1.5s ease-in-out infinite}
 .loader-brand i{width:108px;height:4px;border-radius:10px;background:#ffffff35;overflow:hidden;position:relative}
@@ -171,3 +171,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;opacity:.06;pointer-ev
 .noscript-note{position:fixed;inset:12px 12px auto;z-index:3000;padding:16px;background:#fff3cd;color:#664d03;border-radius:12px;text-align:center;font-weight:800}
 @media(max-width:800px){#backTop{right:12px;bottom:94px;width:42px;height:42px}.skip-link{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#backTop,.skip-link{transition:none}}
+
+
+/* حقول كلمة المرور وإظهارها */
+.pass-wrap{position:relative;display:flex;align-items:center;gap:6px}.pass-wrap input{flex:1;min-width:0;padding-left:52px}.pass-eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;border-radius:8px;padding:7px 9px;cursor:pointer;font-size:18px;line-height:1}.pass-eye:focus-visible{outline:2px solid var(--t);outline-offset:2px}
