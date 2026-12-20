@@ -55,10 +55,10 @@ db.res=db.res.filter(x=>x&&typeof x==='object');
 db.enr=db.enr.filter(x=>x&&typeof x==='object');
 for(const key of ['prog','ex','dr','used'])if(!db[key]||typeof db[key]!=='object'||Array.isArray(db[key]))db[key]={};
 for(const u of db.users){u.points=Number(u.points)||0;u.wallet=Number(u.wallet)||0;u.extra=Number(u.extra)||0;u.ban=Number(u.ban)||0;u.role=u.role||'student';u.name=u.name||'طالب';}
-// لا ننشئ حساب أدمن تجريبيًا بكلمة مرور ثابتة تلقائيًا.
+if(!db.users.some(u=>u.role==='admin'))db.users.unshift(JSON.parse(JSON.stringify(DEFAULT_DB.users[0])));
 sync();
 if(!db.seeded){db.seeded=1;const B={extra:0,dev:null,tok:null,ban:0,at:Date.now(),role:'student',par:'01100000001'};db.users.push({...B,phone:'01012345678',pass:'123456',name:'أحمد محمد علي حسن',code:'ST-1001',wallet:300,points:120},...[['سارة أحمد محمود علي',980],['يوسف خالد إبراهيم سعيد',910],['مريم محمد حسن عبدالله',860],['عمر طارق مصطفى كمال',790],['نور الهدى سامي فتحي رضا',720]].map((x,k)=>({...B,phone:'0101111110'+k,pass:'x'+k+'xxxx',name:x[0],code:'ST-'+(1002+k),wallet:0,points:x[1]})));db.tx.push({p:'01012345678',type:'هدية ترحيب',amt:300,note:'رصيد ترحيبي 🎁',d:new Date().toLocaleString('ar-EG')});db.enr.push({u:'01012345678',c:'c1'});db.seq=1010;save()}
-const fp=()=>localStorage.fp||(localStorage.fp='DEV-'+Math.random().toString(36).slice(2)+Date.now().toString(36));
+const fp=()=>sessionStorage.fake||localStorage.fp||(localStorage.fp=Math.random().toString(36).slice(2));
 const U=p=>db.users.find(u=>u.phone===p);
 const me=()=>{const u=U(localStorage.me);return u&&u.tok&&u.tok===sessionStorage.tk&&!u.ban?u:null};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.i);toast.i=setTimeout(()=>t.classList.remove('show'),3000)};
@@ -92,7 +92,8 @@ if(e)return $('#e').textContent=e;db.users.push({phone:p,pass:w,name:n,par:pp,ro
 function login(p,w,byCode){const id=p??$('#lp').value.trim(),pw=w??$('#lw').value;const u=byCode?db.users.find(x=>x.code===id.toUpperCase()):U(id);
 const f=m=>{const e=$('#e');e?e.textContent=m:toast(m)};
 if(!u||(!byCode&&u.pass!==pw))return f('بيانات الدخول غير صحيحة');if(u.ban)return f('الحساب موقوف، كلم الدعم');
-u.dev=fp();u.tok=Math.random().toString(36).slice(2);sessionStorage.tk=u.tok;localStorage.me=u.phone;save();location.hash=u.role==='admin'?'#/admin':'#/home'}
+if(u.dev&&u.dev!==fp())return f('الحساب مرتبط بجهاز آخر. اطلب Reset Device من الدعم');
+u.dev=u.dev||fp();u.tok=Math.random().toString(36).slice(2);sessionStorage.tk=u.tok;localStorage.me=u.phone;save();location.hash=u.role==='admin'?'#/admin':'#/home'}
 function logout(){const u=U(localStorage.me);if(u&&u.tok===sessionStorage.tk)u.tok=null;save();sessionStorage.clear();location.hash='#/login'}
 addEventListener('storage',e=>{if(e.key===K){db=JSON.parse(e.newValue);sync();if(location.hash.match(/home|courses|class|exam|account|tickets|notes|recharge/)&&!me()){toast('تم فتح الحساب من تبويب آخر');location.hash='#/login'}}});
 // ---- money
@@ -146,7 +147,7 @@ function cardC(c,u){const e=enrolled(u.phone,c.id),dn=c.L.filter(x=>db.prog[u.ph
 function leaders(){const s=db.users.filter(u=>u.role==='student').sort((a,b)=>b.points-a.points).slice(0,5);return s.length?s.map((u,i)=>`<div class="li rv"><span class="row"><span class="md">${['🥇','🥈','🥉','4','5'][i]}</span>${av(u.name,i*70)}${esc(u.name)}</span><span>${u.points} نقطة</span></div>`).join(''):'<p class="mu">لسه مفيش أوائل. كن أول واحد!</p>'}
 const FAQ=[['هل الحساب مربوط بجهاز واحد؟','أيوه لحماية المحتوى، وتقدر تطلب Reset من الدعم.'],['إمتى بتتخصم المشاهدة؟','بعد ما تتفرج على 25% من المحاضرة.'],['إزاي أشحن المحفظة؟','من كود الشحن اللي في الكارت (12 حرف/رقم).'],['هل ولي الأمر بيتابع؟','أيوه، تقارير الغياب والنتائج بتتبعت على الواتساب.'],['هل فيه رصيد هدية؟','أيوه، كل حساب جديد بياخد 300 جنيه هدية ترحيب.'],['ينفع أرجع للمحاضرة؟','أيوه، بتكمل من آخر دقيقة وقفت عندها.']];
 const TS=[['منة الله أحمد','جبت 49/50 في النحو بعد كورس المراجعة، الشرح بسيط جداً!'],['كريم حسام','المنصة سهلة والامتحانات بالمؤقت دربتني على جو الامتحان.'],['هدى إبراهيم','الدعم بيرد بسرعة والمحاضرات واضحة جداً.'],['آدم محمود','باقة الترم وفرت عليا كتير وكل حاجة في مكان واحد.']];
-const FT=[['🎬','محاضرات مسجلة','شاهد في أي وقت وكمل من آخر دقيقة'],['⏱️','امتحانات بمؤقت','واجب بعد كل محاضرة وتصحيح فوري'],['💰','محفظة وأكواد شحن','اشحن بكود وادفع بضغطة واحدة'],['👨‍👩‍👦','متابعة ولي الأمر','تقارير على الواتساب'],['🏆','نقاط ولوحة شرف','نافس زمايلك واكسب نقاط'],['🛡️','حماية الحساب','تحقق من بيانات الدخول ومتابعة آمنة']];
+const FT=[['🎬','محاضرات مسجلة','شاهد في أي وقت وكمل من آخر دقيقة'],['⏱️','امتحانات بمؤقت','واجب بعد كل محاضرة وتصحيح فوري'],['💰','محفظة وأكواد شحن','اشحن بكود وادفع بضغطة واحدة'],['👨‍👩‍👦','متابعة ولي الأمر','تقارير على الواتساب'],['🏆','نقاط ولوحة شرف','نافس زمايلك واكسب نقاط'],['🛡️','حماية المحتوى','علامة مائية وربط بجهاز واحد']];
 function landing(){F={q:'',g:'الكل'};PT={base:()=>1,card:cardL};return `<div class="top"><a class="logo" href="javascript:go('top')">${LG}<span>${SITE_NAME}</span></a><nav class="lnk"><a href="javascript:go('top')">الرئيسية</a><a href="javascript:go('crs')">الكورسات</a><a href="javascript:go('mem')">المذكرات</a><a href="javascript:go('ct')">تواصل معنا</a></nav><div class="row"><button class="th" onclick="theme()" aria-label="الوضع الليلي">🌓</button><a class="btn ot s2" href="#/login">تسجيل الدخول</a><a class="btn s2" href="#/register">إنشاء حساب 🎁</a><button class="mn" onclick="dr(1)" aria-label="القائمة">☰</button></div></div><div class="dim" id="dim" onclick="dr(0)"></div><aside class="dr" id="dr"><a href="javascript:go('top')">🏠 الرئيسية</a><a href="javascript:go('crs')">📚 الكورسات</a><a href="javascript:go('mem')">📄 المذكرات</a><a href="javascript:go('ct')">💬 تواصل معنا</a><hr><a class="btn ot b" href="#/login">تسجيل الدخول</a><a class="btn b" href="#/register">إنشاء حساب 🎁</a></aside>
 <div class="hero" id="top"><div><span class="tag">أهلاً بيك في ${SITE_NAME} · هدية 300 جنيه للمسجلين الجدد 🎁</span><div class="teacher-profile"><div class="teacher-avatar" aria-hidden="true">🎓</div><div><b>${TEACHER_NAME}</b><span>${TEACHER_ROLE}</span></div><span class="teacher-badge">المدرس</span></div><h1>افهم العربي صح وحقق الدرجة النهائية!</h1><p class="mu" style="font-size:18px">شرح مبسط، امتحانات بمؤقت، محفظة وأكواد شحن، ومتابعة لولي الأمر. كل ده في مكان واحد.</p><div class="row" style="margin-top:20px"><a class="btn m" href="#/register" style="font-size:18px;padding:14px 34px">اشترك دلوقتي!</a><a class="btn ot" href="#courses" onclick="document.getElementById('crs').scrollIntoView();return false" style="font-size:18px;padding:12px 28px">شوف الكورسات</a></div></div><div class="hh"><div class="gc"><div class="row sp"><b>جدول مذاكرتك الأسبوع ده</b><span class="tag">مباشر</span></div>${[['السبت','نحو · إن وأخواتها',80],['الاثنين','بلاغة · التشبيه',55],['الأربعاء','أدب · العصر الأموي',30]].map(x=>`<div class="gi"><div class="row sp"><span>${x[0]} — ${x[1]}</span><b>${x[2]}%</b></div><div class="pb"><i style="width:${x[2]}%"></i></div></div>`).join('')}<div class="row sp" style="margin-top:12px"><span>🔥 7 أيام متواصلة</span><span class="ok">+120 نقطة</span></div></div><span class="fl f1">📚 +200 محاضرة</span><span class="fl f2">🏆 98% نجاح</span><span class="fl f3">⭐ 4.9 تقييم</span></div></div>
 <div class="band"><div class="in2 rv">${[[5000,'+','طالب'],[200,'+','محاضرة'],[13,'','كورس'],[98,'%','نسبة النجاح']].map(x=>`<div><b data-n="${x[0]}" data-s="${x[1]}">0</b>${x[2]}</div>`).join('')}</div></div>
@@ -157,7 +158,7 @@ function landing(){F={q:'',g:'الكل'};PT={base:()=>1,card:cardL};return `<div
 <div class="sec"><h2 class="rv">لوحة الشرف</h2>${leaders()}</div>
 <div class="sec"><h2 class="rv">الأسئلة الشائعة</h2>${FAQ.map(f=>`<details class="faq-item rv"><summary><span>${f[0]}</span><i aria-hidden="true"></i></summary><div class="faq-answer"><p class="mu">${f[1]}</p></div></details>`).join('')}</div>
 <div class="cta rv"><h2>جاهز تبدأ؟ سجل دلوقتي واستلم 300 جنيه هدية 🎁</h2><a class="btn" href="#/register" style="background:#fff;color:var(--m);margin-top:14px;font-size:18px;padding:14px 34px">أنشئ حسابك مجاناً</a></div></div>${FOOT()}`}
-const authP=(m)=>`<div class="auth"><div>${SITE_NAME}<br><small style="font-size:20px">جاهز للمذاكرة؟</small></div><div><a class="logo" href="#/">← الرئيسية</a><h2 style="margin-top:20px">${m?'حساب جديد':'أهلاً تاني! جاهز للمذاكرة؟'}</h2>${m?`<label>الاسم رباعي بالعربي</label><input id="n"><label>رقم الطالب</label><input id="p" inputmode="numeric"><label>رقم ولي الأمر</label><input id="pp" inputmode="numeric"><label>كلمة السر</label><input id="w" type="password"><p class="err" id="e"></p><button class="btn b" onclick="register()">إنشاء الحساب</button><p style="margin-top:14px">عندك حساب؟ <a href="#/login" style="color:var(--m)">سجل دخول</a></p>`:`<div class="tabs"><a class="on" id="t1" href="javascript:tabL(1)">برقم التليفون</a><a id="t2" href="javascript:tabL(2)">بالكود</a></div><label id="ll">رقم الهاتف</label><input id="lp"><div id="pw"><label>كلمة السر</label><input id="lw" type="password"></div><p class="err" id="e"></p><button class="btn b" onclick="login(null,null,window.byc)">تسجيل الدخول</button><p style="margin-top:14px">مفيش حساب؟ <a href="#/register" style="color:var(--m)">أنشئ حسابك الآن!</a></p><p class="mu" style="margin-top:20px">لو واجهتك مشكلة في الدخول، تواصل مع الدعم الفني من خلال بيانات التواصل الرسمية.</p>`}</div></div>`;
+const authP=(m)=>`<div class="auth"><div>${SITE_NAME}<br><small style="font-size:20px">جاهز للمذاكرة؟</small></div><div><a class="logo" href="#/">← الرئيسية</a><h2 style="margin-top:20px">${m?'حساب جديد':'أهلاً تاني! جاهز للمذاكرة؟'}</h2>${m?`<label>الاسم رباعي بالعربي</label><input id="n"><label>رقم الطالب</label><input id="p" inputmode="numeric"><label>رقم ولي الأمر</label><input id="pp" inputmode="numeric"><label>كلمة السر</label><input id="w" type="password"><p class="err" id="e"></p><button class="btn b" onclick="register()">إنشاء الحساب</button><p style="margin-top:14px">عندك حساب؟ <a href="#/login" style="color:var(--m)">سجل دخول</a></p>`:`<div class="tabs"><a class="on" id="t1" href="javascript:tabL(1)">برقم التليفون</a><a id="t2" href="javascript:tabL(2)">بالكود</a></div><label id="ll">رقم الهاتف</label><input id="lp"><div id="pw"><label>كلمة السر</label><input id="lw" type="password"></div><p class="err" id="e"></p><button class="btn b" onclick="login(null,null,window.byc)">تسجيل الدخول</button><p style="margin-top:14px">مفيش حساب؟ <a href="#/register" style="color:var(--m)">أنشئ حسابك الآن!</a></p><p class="mu" style="margin-top:20px">أدمن تجريبي: 01000000000 / admin123 — <a href="javascript:sessionStorage.fake='dev2';toast('تم محاكاة جهاز آخر')" style="text-decoration:underline">محاكاة جهاز آخر</a></p>`}</div></div>`;
 window.tabL=n=>{window.byc=n===2;$('#t1').className=n==1?'on':'';$('#t2').className=n==2?'on':'';$('#ll').textContent=n==2?'كود الطالب (ST-1001)':'رقم الهاتف';$('#pw').style.display=n==2?'none':'block'};
 function renderCore(){const app=$('#app'),h=location.hash.slice(2)||'',[r,a,b]=h.split('/'),u=me();clearInterval(window.xt);if(r!=='class'){clearInterval(pl.i);pl.i=null}
 if(!r&&!u){app.innerHTML=landing();return}if(r==='login'){app.innerHTML=authP(0);return}if(r==='register'){app.innerHTML=authP(1);return}if(!u){location.hash='#/login';return}
@@ -181,26 +182,12 @@ if(s==='results')b=db.res.filter(x=>x.u===u.phone).map(x=>`<div class="li"><span
 if(s==='views')b=LS.map(l=>`<div class="li"><span>${esc(l.t)}</span><span>${db.used[u.phone+l.id]||0}/${MAXV+u.extra}</span></div>`).join('');
 if(s==='coupons')b=db.cp.map(c=>`<div class="li"><span>${c.c}</span><span>خصم ${c.p}%</span></div>`).join('');
 if(s==='tx')b=`<div class="card"><h2>${N(u.wallet)} جنيه</h2><a class="btn" href="#/recharge">شحن بكود</a></div><div style="margin-top:12px">${txT(u.phone)}</div>`;
-if(s==='security')b=`<div class="card"><p>الجهاز المرتبط: ${u.dev?'جهاز واحد مرتبط ✅':'—'}</p><p class="mu">فتح الحساب من جهاز آخر أو تبويب ثاني بيقفل الجلسة الحالية.</p><p class="mu">يمكنك تسجيل الدخول من جهازك الحالي بعد التحقق من رقم الهاتف وكلمة المرور.</p></div>`;
+if(s==='security')b=`<div class="card"><p>الجهاز المرتبط: ${u.dev?'جهاز واحد مرتبط ✅':'—'}</p><p class="mu">فتح الحساب من جهاز آخر أو تبويب ثاني بيقفل الجلسة الحالية.</p><button class="btn ot s" onclick="sessionStorage.fake='dev2';toast('محاكاة جهاز آخر: سجل خروج وادخل تاني')">محاكاة جهاز آخر</button></div>`;
 if(s==='faq')b=FAQ.map(f=>`<div class="card" style="margin-bottom:10px"><b>${f[0]}</b><p class="mu">${f[1]}</p></div>`).join('');
 o=`<h1>حسابي</h1><div class="tabs">${opt.map(x=>`<a class="${s==x[0]?'on':''}" href="#/account/${x[0]}">${x[1]}</a>`).join('')}</div>${b}`}
 else if(r==='admin'){if(u.role!=='admin'&&!sessionStorage.adm){location.hash='#/home';return}o=adminP()}
 app.innerHTML=shell(o,r,u)}
-const LOADER_MIN_MS=2800;
-const loaderStartedAt=Date.now();
-let loaderHideRequested=false,loaderHideTimer=null;
-function hideLoader(){
-  const l=$('#ld');
-  if(!l||!l.isConnected)return;
-  loaderHideRequested=true;
-  const wait=Math.max(0,LOADER_MIN_MS-(Date.now()-loaderStartedAt));
-  clearTimeout(loaderHideTimer);
-  loaderHideTimer=setTimeout(()=>{
-    if(!l.isConnected)return;
-    l.classList.add('loader-hidden');
-    setTimeout(()=>{if(l.isConnected)l.remove()},550);
-  },wait);
-}
+function hideLoader(){const l=$('#ld');if(l){l.style.opacity='0';setTimeout(()=>l.remove(),350)}}
 function render(){try{renderCore();hideLoader()}catch(err){console.error('حدث خطأ أثناء عرض المنصة:',err);const app=$('#app');if(app)app.innerHTML='<section class="app-error" role="alert"><h2>حصلت مشكلة أثناء فتح المنصة</h2><p>جرّب تحديث الصفحة. لو استمرت المشكلة، امسح بيانات الموقع المؤقتة أو تواصل مع الدعم.</p><button class="btn m" onclick="location.reload()">إعادة تحميل الصفحة</button></section>';hideLoader()}}
 const txT=p=>`<div class="card"><table><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>تفاصيل</th></tr>${db.tx.filter(x=>x.p===p).map(x=>`<tr><td>${x.d}</td><td>${x.type}</td><td class="${x.amt>0?'ok':''}">${x.amt}</td><td>${esc(x.note)}</td></tr>`).join('')||'<tr><td colspan=4>لا توجد عمليات</td></tr>'}</table></div>`;
 let AT='main',AS='';
@@ -237,8 +224,8 @@ addEventListener('keydown',e=>{if(e.key==='F12'||(e.ctrlKey&&e.shiftKey&&'IJC'.i
 
 const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('[data-n]').forEach(cnt);io.unobserve(e.target)}}),{threshold:.1}):{observe:e=>e.classList.add('in'),unobserve:()=>{}};
 function cnt(el){const n=+el.dataset.n,s=el.dataset.s||'';let t0;const f=ts=>{t0=t0||ts;const k=Math.min(1,(ts-t0)/1400);el.textContent=N(Math.round(n*(1-Math.pow(1-k,3))))+s;if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-addEventListener('DOMContentLoaded',()=>{if('MutationObserver' in window&&$('#app'))new MutationObserver(()=>document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))).observe($('#app'),{childList:true,subtree:true});document.querySelectorAll('.rv').forEach(e=>io.observe(e));setTimeout(hideLoader,LOADER_MIN_MS)});
-setTimeout(hideLoader,LOADER_MIN_MS);
+addEventListener('DOMContentLoaded',()=>{if('MutationObserver' in window&&$('#app'))new MutationObserver(()=>document.querySelectorAll('.rv:not(.in)').forEach(e=>io.observe(e))).observe($('#app'),{childList:true,subtree:true});document.querySelectorAll('.rv').forEach(e=>io.observe(e));setTimeout(hideLoader,1200)});
+setTimeout(hideLoader,3500);
 document.addEventListener('mousemove',e=>{const h=e.target.closest&&e.target.closest('.hh');if(!h)return;const r=h.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;h.style.setProperty('--ry',(-8+x*16)+'deg');h.style.setProperty('--rx',(4-y*12)+'deg')});
 
 addEventListener('error',e=>{console.error('خطأ JavaScript:',e.message);hideLoader()});
