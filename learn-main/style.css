@@ -268,3 +268,59 @@ table th{background:var(--bg);font-weight:800}
 .side{border-radius:0;border-top:1px solid var(--bd);box-shadow:none;background:var(--c)}
 .side a{font-size:11px;color:var(--mu)}.side a.on{background:none;color:var(--t)}.side a:hover:not(.on){background:none}
 }
+
+
+/* ===== تكملة index 2: التخطيط، قايمة الطلاب والأدمن، الفوتر والحقوق ===== */
+h1,h2,h3{color:var(--tx)}
+main>h1{font-size:24px}main h2{font-size:19px}main h3{font-size:16px}
+.err{color:#e11d48}.ok{color:#16a34a}
+/* التخطيط: قايمة جانبية لاصقة بعرض كامل زي index 2 */
+.top{min-height:70px}
+.lay{grid-template-columns:272px 1fr;gap:0;padding:0;align-items:start}
+.side{top:70px;height:calc(100vh - 70px);overflow-y:auto;border-radius:0;padding:16px 14px}
+.side a .ni{font-size:22px;line-height:1}
+main{min-width:0;padding:26px 34px 40px}
+.lsl{top:90px}.exh{top:86px}[id]{scroll-margin-top:90px}
+/* التابز بتتحرك أفقياً */
+.tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.tabs a{white-space:nowrap}
+/* كروت الإحصائيات (الرئيسية + الأدمن) */
+.card.st{background:var(--t);color:#fff;border:0;border-radius:16px;padding:22px;justify-content:space-between}
+.card.st h1{font-size:26px;color:#fff;margin:0;line-height:1.2}
+.card.st .mu{color:#ffffffeb;font-size:14px}
+.card.st .ic{background:#ffffff2e;border-radius:12px;width:48px;height:48px;font-size:24px;display:grid;place-items:center;order:2}
+.grid>.card:has(>b+h1){background:var(--t);color:#fff;border:0;border-radius:16px;padding:22px}
+.grid>.card:has(>b+h1) h1{font-size:30px;color:#fff;margin:0;line-height:1.2}
+/* الجداول وقايمة الطلاب */
+.card:has(table){overflow-x:auto}
+table{min-width:520px}
+th{background:var(--bg);font-weight:800;white-space:nowrap;padding:12px 10px}
+td{padding:12px 10px;white-space:nowrap;vertical-align:middle}
+td.row{display:table-cell}
+td.row .btn{margin-inline-end:6px}
+tr:hover td{background:var(--bg)}
+/* عناصر الأدمن: تيكيتات، مقالي، أولياء الأمور، بيانات الحساب */
+.card>p:not(.mu):not(.err),.card>div:not([class]){background:var(--bg);border-radius:12px;padding:12px 14px;margin:10px 0;transition:transform .25s var(--e)}
+.card>p:not(.mu):not(.err):hover,.card>div:not([class]):hover{transform:translateX(-3px)}
+.card>p .btn,.card>div:not([class]) .btn{margin-top:6px}
+.card>.btn,.card>.row+.btn,.card>textarea+.btn,.card>input+.btn{margin-top:10px}
+.card>input,.card>select,.card>textarea{margin:8px 0}
+.card .row>input,.card .row>select{margin:0}
+.card h2{margin-bottom:14px}
+/* الفوتر والحقوق بشكل فاتح مسطح */
+.ft{background:var(--c);color:var(--mu);border-top:1px solid var(--bd);margin-top:30px;padding:34px 28px 18px}
+.ft .logo{color:var(--tx)!important}
+.ft b{color:var(--tx);font-size:15px}
+.ft p{color:var(--mu);font-size:14px;line-height:1.9}
+.ft a:not(.logo){color:var(--mu);font-size:14px}.ft a:not(.logo):hover{color:var(--t)}
+.ft .cp{border-top:1px solid var(--bd);color:var(--mu);font-size:13px;font-weight:600;margin-top:22px;padding-top:16px}
+/* مودال */
+.mdl{background:#0009;backdrop-filter:none}
+.mb{border-radius:20px;box-shadow:0 20px 50px #0005}
+@media(max-width:800px){
+.lay{grid-template-columns:1fr;padding:0 0 96px}
+.side{top:auto;height:auto;overflow:visible}
+main{padding:18px 14px 30px}
+.lay~.ft{margin-bottom:76px;padding:26px 16px 16px}
+.card.st{padding:16px}
+.exh{top:66px}
+}
