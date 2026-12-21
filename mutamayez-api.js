@@ -94,7 +94,8 @@ const MT = (() => {
       options: { data: { phone: phone.trim(), name: name.trim(), parent_phone, grade, governorate } },
     });
     if (error) return fromErr(error);
-    return login(phone, pass);
+        await sb.auth.signOut();
+    return fail('تم إنشاء حسابك بنجاح! حسابك الآن في انتظار موافقة الإدارة ⏳');
   }
 
   async function login(phone, pass) {
@@ -104,9 +105,13 @@ const MT = (() => {
 
     const prof = await me();
     if (!prof.ok) return prof;
-    if (prof.data.is_banned) {
+        if (prof.data.is_banned) {
       await sb.auth.signOut();
       return fail('الحساب موقوف، كلّم الدعم');
+    }
+    if (prof.data.role !== 'admin' && prof.data.is_approved !== true) {
+      await sb.auth.signOut();
+      return fail('حسابك قيد المراجعة ولم تتم الموافقة عليه بعد ⏳');
     }
     await sb.rpc('claim_device', { p_device: deviceId() }); // الجهاز ده بقى هو الفعّال
     return prof;
@@ -253,7 +258,7 @@ const MT = (() => {
       rpc('admin_adjust_wallet', { p_user: userId, p_amount: amount, p_note: note }),
     enroll: (userId, courseId) => rpc('admin_enroll', { p_user: userId, p_course: courseId }),
     ban: (userId, banned, reason = null) => rpc('admin_ban', { p_user: userId, p_ban: banned, p_reason: reason }),
-
+approve: (userId, approved = true) => rpc('admin_approve_student', { p_user: userId, p_approve: approved }),
     pendingEssays: () =>
       query(sb.from('exam_results').select('*, profiles(name, phone)').eq('status', 'pending_review').order('created_at')),
     gradeEssay: (resultId, points, comment = null) =>
