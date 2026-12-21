@@ -95,7 +95,7 @@ const MT = (() => {
     });
     if (error) return fromErr(error);
     await sb.auth.signOut();
-    return fail('تم إنشاء حسابك ✅ وبانتظار موافقة الإدارة. هيتم تفعيله قريب.');
+    return fail('✨ تم استلام بياناتك بنجاح، وحسابك الآن قيد المراجعة وسيتم تفعيله في أقرب وقت ممكن ⏳');
   }
 
   async function login(phone, pass) {
