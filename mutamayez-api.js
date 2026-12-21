@@ -95,7 +95,7 @@ const MT = (() => {
     });
     if (error) return fromErr(error);
         await sb.auth.signOut();
-    return fail('تم إنشاء حسابك بنجاح! حسابك الآن في انتظار موافقة الإدارة ⏳');
+      return fail('حسابك الآن في انتظار موافقة الإدارة ⏳');  
   }
 
   async function login(phone, pass) {
