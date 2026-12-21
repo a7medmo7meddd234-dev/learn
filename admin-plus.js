@@ -30,9 +30,11 @@ async function editMe(){
   state.user=r.data;toast('تم الحفظ ✅');render();
 }
 async function callDelete(body){
-  const {error}=await SB().functions.invoke('delete-student',{body});
+  const uid = body?.self ? state.user?.id : (body?.user_id || body?.student_id || body?.id);
+  const {error}=await SB().rpc('delete_user_account',{target_user_id:uid});
   return error?{ok:false,msg:'فشل الحذف: '+(error.message||'')}:{ok:true};
 }
+
 async function deleteMe(){
   if(!await modal({t:'حذف الحساب',m:'هتخسر كل بياناتك ورصيدك نهائيًا. متأكد؟',y:'متابعة'}))return;
   if(await modal({t:'تأكيد أخير',m:'اكتب كلمة: حذف',f:1,ph:'حذف',y:'احذف حسابي'})!=='حذف')return toast('اتلغى');
