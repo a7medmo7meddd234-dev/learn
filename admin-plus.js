@@ -30,7 +30,7 @@ async function editMe(){
   state.user=r.data;toast('تم الحفظ ✅');render();
 }
 async function callDelete(body){
-  const uid = body?.self ? state.user?.id : (body?.user_id || body?.student_id || body?.id);
+  const uid = body?.self ? state.user?.id : Object.values(body || {}).find(v => typeof v === 'string' && v.length > 20);
   const {error}=await SB().rpc('delete_user_account',{target_user_id:uid});
   return error?{ok:false,msg:'فشل الحذف: '+(error.message||'')}:{ok:true};
 }
