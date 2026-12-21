@@ -315,3 +315,15 @@ document.addEventListener('mousemove',e=>{const h=e.target.closest&&e.target.clo
 document.addEventListener('click',e=>{const summary=e.target.closest('.faq-item summary');if(!summary)return;const current=summary.parentElement;document.querySelectorAll('.faq-item[open]').forEach(item=>{if(item!==current)item.removeAttribute('open')})});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){const search=document.querySelector('#sq');if(search){e.preventDefault();search.focus();search.scrollIntoView({behavior:'smooth',block:'center'})}}});
 
+// منع فتح أدوات المطورين (Inspect) في صفحة المحاضرة لحماية رابط الفيديو
+document.addEventListener('keydown', e => {
+  if (!location.hash.startsWith('#/class/')) return;
+  if (
+    e.key === 'F12' ||
+    ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
+    ((e.ctrlKey || e.metaKey) && e.key.toUpperCase() === 'U')
+  ) {
+    e.preventDefault();
+    toast('غير مسموح بفتح أدوات المطورين أثناء المحاضرة 🛡️');
+  }
+});
