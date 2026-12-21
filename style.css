@@ -351,8 +351,44 @@ html:not([data-t=d]) .tgl .tgs,[data-t=d] .tgl .tgm{background:#fff}
   z-index: 20;
   background: transparent;
 }
-
-#wm {
-  z-index: 30; /* بيخلي العلامة المائية دايماً فوق كل الطبقات */
-  pointer-events: none;
+/* تنسيق حاوية الفيديو */
+.pl {
+  position: relative !important;
+  overflow: hidden !important;
+  user-select: none;
 }
+
+.pl iframe {
+  z-index: 1 !important;
+}
+
+/* 1. قفل الشريط العلوي بالكامل (العنوان + المشاركة + المشاهدة لاحقاً) */
+.pl::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 62px;
+  z-index: 20;
+  background: transparent;
+}
+
+/* 2. قفل كلمة YouTube فقط تحت على اليمين، مع ترك الترس (السرعة) وتكبير الشاشة شغالين */
+.pl::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 42px; /* بيسيب زرار تكبير الشاشة اللي في أقصى اليمين شغال */
+  width: 68px; /* بيغطي كلمة YouTube بالظبط */
+  height: 44px;
+  z-index: 20;
+  background: transparent;
+}
+
+/* العلامة المائية دايماً فوق الكل */
+#wm {
+  z-index: 30 !important;
+  pointer-events: none !important;
+}
+
