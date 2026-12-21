@@ -36,11 +36,11 @@ async function callDelete(body){
 }
 
 async function deleteMe(){
-  if(!await modal({t:'حذف الحساب',m:'هتخسر كل بياناتك ورصيدك نهائيًا. متأكد؟',y:'متابعة'}))return;
-  if(await modal({t:'تأكيد أخير',m:'اكتب كلمة: حذف',f:1,ph:'حذف',y:'احذف حسابي'})!=='حذف')return toast('اتلغى');
+  if(!await modal({t:'حذف الحساب',m:'متأكد؟ هتخسر كل بياناتك ورصيدك نهائياً.',y:'متابعة'}))return;
   const r=await callDelete({self:true});if(!r.ok)return toast(r.msg);
   await MT.logout();location.hash='#/';location.reload();
 }
+
 
 /* ---------- الأدمن: طلاب ---------- */
 const stu=id=>[...(state.adminData.students||[]),...(state.adminData.pending||[])].find(s=>s.id===id);
@@ -55,7 +55,6 @@ async function editStudent(id){
 async function deleteStudent(id){
   const s=stu(id);if(!s)return;
   if(!await modal({t:'حذف حساب '+s.name,m:'حذف نهائي من النظام كله. متأكد؟',y:'متابعة'}))return;
-  if(await modal({t:'تأكيد أخير',m:'اكتب كلمة: حذف',f:1,ph:'حذف',y:'احذف نهائيًا'})!=='حذف')return toast('اتلغى');
   const r=await callDelete({studentId:id});if(!r.ok)return toast(r.msg);
   toast('تم حذف الحساب ✅');await loadAdminData();render();
 }
