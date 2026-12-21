@@ -324,3 +324,35 @@ html:not([data-t=d]) .tgl .tgs,[data-t=d] .tgl .tgm{background:#fff}
 .grid:not(.big) .cc>b{font-size:16px}
 .grid:not(.big) .cc .btn{padding:10px 18px;font-size:15px;border-radius:10px}
 .grid:not(.big) .cc .btn.g{background:transparent;border:2px solid var(--m);color:var(--m);box-shadow:none}
+/* حماية مشغل يوتيوب ومنع الضغط على العنوان أو زرار المشاركة */
+.pl {
+  position: relative;
+  overflow: hidden;
+}
+
+.pl::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 60px; /* بيغطي الشريط العلوي اللي فيه العنوان وزرار المشاركة */
+  z-index: 20;
+  background: transparent;
+}
+
+.pl::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 110px; /* بيغطي شعار يوتيوب اللي تحت على اليمين */
+  height: 45px;
+  z-index: 20;
+  background: transparent;
+}
+
+#wm {
+  z-index: 30; /* بيخلي العلامة المائية دايماً فوق كل الطبقات */
+  pointer-events: none;
+}
