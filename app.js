@@ -547,7 +547,14 @@ function guard(){
       const from=pl.t/(l.duration*60);if(from>0&&from<.95){p.seekTo(from*p.getDuration(),true);p.pauseVideo()}
       const i=setInterval(()=>{if(!box.isConnected)return clearInterval(i);if(p.getPlayerState()!==1||!p.getDuration())return;pl.t=p.getCurrentTime()/p.getDuration()*l.duration*60;tick(0)},1000);
     },
-    onStateChange(e){const c=box.querySelector('.end-b');c.hidden=e.data!==0;c.textContent='إعادة التشغيل';c.onclick=()=>{p.seekTo(0);p.playVideo()}}
+    onStateChange(e){
+      /* لو داس على فيديو مقترح: ارجع لفيديو الحصة */
+      const v=p.getVideoData().video_id;if(v&&v!==id){p.loadVideoById(id,pl.t/(l.duration*60)*(p.getDuration()||0));return}
+      const c=box.querySelector('.end-b'),end=e.data===0;
+      c.hidden=!end&&e.data!==2;c.classList.toggle('paused',!end);
+      c.textContent=end?'إعادة التشغيل':'▶ كمّل المشاهدة';
+      c.onclick=()=>{if(end)p.seekTo(0);p.playVideo()};
+    }
   }})};
   if(window.YT?.Player)return make();
   window.onYouTubeIframeAPIReady=make;

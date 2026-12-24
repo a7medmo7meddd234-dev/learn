@@ -47,3 +47,8 @@ main{padding:28px;width:100%;max-width:1200px;margin:auto}main>h1{margin-bottom:
 /* مقاسات الأجزاء المقفولة: عدّلها لو الاسم أو العلامة لسه باينين */
 .blk{position:absolute;z-index:2}.top-b{top:0;left:0;right:0;height:64px}.logo-b{bottom:0;right:0;width:100px;height:52px}.end-b{inset:0;background:#000;color:#fff;display:grid;place-items:center;cursor:pointer;font-weight:700}.end-b[hidden]{display:none}.pl .fs{position:absolute;top:10px;left:10px;z-index:4}
 .mb.wide{width:min(94vw,720px)}.mb h3{margin:16px 0 6px}
+/* وقت الإيقاف: غطا على المقترحات مع ترك شريط التحكم */
+.end-b.paused{bottom:52px}
+.logo-b{width:72px}
+/* الموبايل والتابلت: الترس والترجمة فوق على اليمين */
+@media(pointer:coarse){.top-b{right:112px}}
