@@ -881,15 +881,7 @@ render = function() {
     document.querySelectorAll('main .card').forEach(c => { if (c.querySelector('#nt')) c.remove(); });
   }
 };
-/* === منع إنهاء المحاضرة في أول ثانية === */
-const _tickOld = tick;
-tick = function(sp) {
-  const l = allLessons().find(x => x.id === pl.lid);
-  if (!state.user || !l) return clearInterval(pl.i);
-  // لو مدة الفيديو مش متسجلة أو أقل من دقيقة، اعتبرها 15 دقيقة مبدئياً عشان ميخلصش في ثانية
-  if (!l.duration || l.duration < 1) l.duration = 15;
-  _tickOld(sp);
-};
+
 /* === منع إنهاء المحاضرة في أول ثانية === */
 const _tickOld = tick;
 tick = function(sp) {
