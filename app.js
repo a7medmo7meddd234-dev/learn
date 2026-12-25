@@ -881,3 +881,58 @@ render = function() {
     document.querySelectorAll('main .card').forEach(c => { if (c.querySelector('#nt')) c.remove(); });
   }
 };
+/* === منع إنهاء المحاضرة في أول ثانية === */
+const _tickOld = tick;
+tick = function(sp) {
+  const l = allLessons().find(x => x.id === pl.lid);
+  if (!state.user || !l) return clearInterval(pl.i);
+  // لو مدة الفيديو مش متسجلة أو أقل من دقيقة، اعتبرها 15 دقيقة مبدئياً عشان ميخلصش في ثانية
+  if (!l.duration || l.duration < 1) l.duration = 15;
+  _tickOld(sp);
+};
+/* === منع إنهاء المحاضرة في أول ثانية === */
+const _tickOld = tick;
+tick = function(sp) {
+  const l = allLessons().find(x => x.id === pl.lid);
+  if (!state.user || !l) return clearInterval(pl.i);
+  // لو مدة الفيديو مش متسجلة أو أقل من دقيقة، اعتبرها 15 دقيقة مبدئياً عشان ميخلصش في ثانية
+  if (!l.duration || l.duration < 1) l.duration = 15;
+  _tickOld(sp);
+};
+/* === عرض مدة الفيديو ونسبة المشاهدة تحت المشغل بشكل شيك === */
+const _rnInfo = render;
+render = function() {
+  _rnInfo();
+  const [r, a] = H();
+  if (r === 'class') {
+    const l = allLessons().find(x => x.id === a);
+    const pb = document.querySelector('main .pb');
+    if (l && pb && !$('#vidMeta')) {
+      const p = state.progress[l.id] || {};
+      const dur = l.duration || 45;
+      const pct = Math.min(100, Math.round((pl.t / (dur * 60)) * 100));
+      pb.insertAdjacentHTML('afterend', `
+        <div id="vidMeta" class="row sp" style="background:var(--c);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px">
+          <span>⏱ مدة الحصة: <b>${dur} دقيقة</b></span>
+          <span>📊 نسبة المشاهدة: <b id="vPct">${pct}%</b></span>
+          <span id="vStat" class="${p.is_done ? 'ok' : 'mu'}">${p.is_done ? '✅ مكتملة (الواجب متاح)' : '⏳ شاهد 90% لفتح الواجب'}</span>
+        </div>
+      `);
+    }
+  }
+};
+
+// تحديث النسبة لحظياً أثناء تشغيل الفيديو
+const _tickMeta = tick;
+tick = function(sp) {
+  _tickMeta(sp);
+  const l = allLessons().find(x => x.id === pl.lid);
+  if (!l) return;
+  const durSec = (l.duration || 45) * 60;
+  const pct = Math.min(100, Math.round((pl.t / durSec) * 100));
+  if ($('#vPct')) $('#vPct').textContent = pct + '%';
+  if (pct >= 90 && $('#vStat')) {
+    $('#vStat').className = 'ok';
+    $('#vStat').textContent = '✅ مكتملة (الواجب متاح)';
+  }
+};
