@@ -248,7 +248,7 @@ const MT = (() => {
   // ---------- الأدمن (كلها بتتحقق من الصلاحية على السيرفر) ----------
   const admin = {
     students: (search = '') => {
-      let q = sb.from('profiles').select('*').eq('role', 'student').order('created_at', { ascending: false }).limit(200);
+      let q = sb.from('profiles').select('*').eq('role', 'student').order('created_at', { ascending: false }).limit(1000);
       if (search) q = q.or(`name.ilike.%${search}%,phone.ilike.%${search}%,student_code.ilike.%${search}%`);
       return query(q);
     },

@@ -52,3 +52,16 @@ main{padding:28px;width:100%;max-width:1200px;margin:auto}main>h1{margin-bottom:
 .logo-b{width:72px}
 /* الموبايل والتابلت: الترس والترجمة فوق على اليمين */
 @media(pointer:coarse){.top-b{right:112px}}
+
+/* أكورديون المحاضرات */
+.acc{padding:0;margin-bottom:10px;scroll-margin-top:76px}.acc.on{border-color:var(--t)}
+.acc-h{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:16px;background:none;border:0;color:var(--tx);font-size:16px;text-align:right;cursor:pointer}
+.acc-h small{display:block}.acc-b{display:grid;gap:12px;padding:0 16px 16px}
+
+/* أزرار الدخول على الموبايل */
+@media(max-width:850px){.top .s2{display:inline-block;padding:4px 8px;font-size:12px}.top{gap:6px}.top .row{gap:5px;flex-wrap:nowrap}}
+@media(max-width:430px){.top .logo span{display:none}}
+/* طباعة كروت الشحن */
+#print{display:none}
+@media print{body>*{display:none!important}body{background:#fff}#print{display:grid!important;grid-template-columns:1fr 1fr;gap:6mm;color:#000}.vc{border:1px dashed #000;padding:5mm;text-align:center;break-inside:avoid;display:grid}.vc code{font-size:18px;font-weight:700}}
+@media print{#print .cert{grid-column:1/-1;border:4px double #0F3D3E;padding:18mm;gap:5mm}}
