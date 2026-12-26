@@ -1,6 +1,5 @@
-:root{--m:#450A0A;--t:#B91C1C;--g:#D97706;--bg:#FAF7F5;--c:#fff;--tx:#1C1917;--mu:#78716C;--bd:#E7E5E4}
-[data-t=d]{--m:#FCA5A5;--t:#DC2626;--bg:#120808;--c:#1F1010;--tx:#FAFAF9;--mu:#A8A29E;--bd:#381A1A}
-
+:root{--m:#083344;--t:#0284C7;--g:#F97316;--bg:#F0F9FF;--c:#fff;--tx:#0C4A6E;--mu:#64748B;--bd:#E0F2FE}
+[data-t=d]{--m:#7DD3FC;--t:#0EA5E9;--bg:#06131A;--c:#0D212C;--tx:#F0F9FF;--mu:#94A3B8;--bd:#163647}
 *{box-sizing:border-box;margin:0;padding:0;font-family:'IBM Plex Sans Arabic',system-ui,sans-serif}
 html{scroll-behavior:smooth}body{background:var(--bg);color:var(--tx);line-height:1.7}a{color:inherit;text-decoration:none}
 h1,h2,h3,.logo span{font-family:Alexandria,sans-serif;line-height:1.4}h2{font-size:21px;margin-bottom:12px}
