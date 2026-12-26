@@ -52,26 +52,3 @@ main{padding:28px;width:100%;max-width:1200px;margin:auto}main>h1{margin-bottom:
 .logo-b{width:72px}
 /* الموبايل والتابلت: الترس والترجمة فوق على اليمين */
 @media(pointer:coarse){.top-b{right:112px}}
-/* === إضافات المنصة (بدون لمس حماية الفيديو) === */
-@media(max-width:850px){
-  .top .s2{display:inline-block !important;padding:5px 10px;font-size:12px}
-  .adm .side a{flex:0 0 82px;font-size:11px}
-}
-
-/* القائمة المنسدلة للكورسات  */
-.acc-item{background:var(--c);border:1px solid var(--bd);border-radius:14px;margin-bottom:12px;overflow:hidden;padding:0}
-.acc-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;cursor:pointer;list-style:none;background:var(--c)}
-.acc-head::-webkit-details-marker{display:none}
-.acc-arr{font-size:12px;color:var(--mu);transition:transform .25s}
-.acc-item[open] .acc-arr{transform:rotate(180deg);color:var(--t)}
-.acc-item[open] .acc-head{border-bottom:1px solid var(--bd);background:color-mix(in srgb,var(--t) 8%,transparent)}
-.acc-body{padding:12px 20px;background:var(--bg)}
-.acc-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px dashed var(--bd)}
-.acc-row:last-child{border-bottom:0}
-
-/* تنسيق الامتحان التفاعلي ومراجعة الامتحان */
-.qb a{padding:4px 0;font-weight:700}
-.qb a.cur-q{outline:2px solid var(--g);transform:scale(1.1)}
-.rev-ok{border-inline-start:5px solid #16a34a;background:color-mix(in srgb,#16a34a 10%,var(--c))}
-.rev-no{border-inline-start:5px solid #dc2626;background:color-mix(in srgb,#dc2626 10%,var(--c))}
-
