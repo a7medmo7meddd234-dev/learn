@@ -247,15 +247,72 @@ async function saveSettings(){
   if(btn){btn.disabled=false;btn.textContent='حفظ الإعدادات'}if(r.error)return alertM('فشل حفظ الإعدادات',r.error.message);
   applySettings(r.data||payload);T.settings=Date.now();toast('تم حفظ إعدادات المنصة ✅');render();
 }
-async function showNews(){const r=await MT.announcements(),m=$('#app main');if(!r.ok||!r.data.length||!m||H()[0]!=='home'||$('#news'))return;m.insertAdjacentHTML('afterbegin',`<div id="news" class="card" style="margin-bottom:16px"><h3>📢 إعلانات</h3>${r.data.slice(0,3).map(n=>`<div class="msg a"><b>${esc(n.title)}</b><br>${esc(n.body)}</div>`).join('')}</div>`)}
-async function postNews(){const t=$('#at').value.trim(),b=$('#ab').value.trim();if(!t||!b)return toast('اكتب العنوان والنص');const r=await MT.admin.postAnnouncement(t,b);if(!r.ok)return alertM('الإعلان متنشرش','غالبًا صلاحيات جدول announcements محتاجة تتظبط.');$('#at').value=$('#ab').value='';toast('تم النشر ✅')}
+async function showNews(){
+  const r=await MT.announcements(),m=$('#app main');
+  if(!r.ok||!r.data.length||!m||H()[0]!=='home'||$('#news'))return;
+  m.insertAdjacentHTML('afterbegin',`
+    <div id="news" class="card" style="margin-bottom:18px;border-inline-start:4px solid var(--g);background:color-mix(in srgb,var(--g) 7%,var(--c))">
+      <div class="row sp" style="margin-bottom:10px">
+        <h3 style="margin:0;display:flex;align-items:center;gap:8px">📢 أحدث الإعلانات والتنبيهات</h3>
+        <span class="tag">${r.data.length} إعلان</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${r.data.slice(0,5).map(n=>`
+          <div style="padding:10px 12px;border-radius:10px;background:var(--c);border:1px solid var(--bd)">
+            <div class="row sp" style="margin-bottom:4px">
+              <b style="color:var(--m)">${esc(n.title)}</b>
+              <small class="mu">${n.created_at?new Date(n.created_at).toLocaleDateString('ar-EG'):''}</small>
+            </div>
+            <p class="mu" style="margin:0;white-space:pre-wrap;line-height:1.6">${esc(n.body)}</p>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `);
+}
+
+async function postNews(){
+  const t=$('#at').value.trim(),b=$('#ab').value.trim();
+  if(!t||!b)return toast('اكتب العنوان والنص');
+  const r=await MT.admin.postAnnouncement(t,b);
+  if(!r.ok)return alertM('الإعلان متنشرش','راجع صلاحيات جدول announcements.');
+  $('#at').value=$('#ab').value='';
+  toast('تم النشر ✅');
+  await loadAdminNews();
+}
+
+async function deleteNews(id){
+  if(!await modal({t:'حذف الإعلان',m:'هل تريد حذف هذا الإعلان نهائياً من صفحة الطلاب؟',y:'حذف'}))return;
+  const r=await MT.sb.from('announcements').delete().eq('id',id);
+  if(r.error)return toast('فشل حذف الإعلان');
+  toast('تم حذف الإعلان ✅');
+  await loadAdminNews();
+}
+
+async function loadAdminNews(){
+  const el=$('#adminNewsList');if(!el)return;
+  const r=await MT.announcements();
+  const list=r.ok?(r.data||[]):[];
+  el.innerHTML=list.length?list.map(n=>`
+    <div class="li" style="align-items:flex-start">
+      <div style="flex:1">
+        <b>${esc(n.title)}</b>
+        <div class="mu" style="white-space:pre-wrap;font-size:14px">${esc(n.body)}</div>
+        <small class="mu">${n.created_at?new Date(n.created_at).toLocaleDateString('ar-EG'):''}</small>
+      </div>
+      <button class="btn s r" onclick="deleteNews(${n.id})">حذف</button>
+    </div>
+  `).join(''):none('لا توجد إعلانات منشورة حالياً');
+}
 
 // ==================== 4. لوحة الأدمن ====================
 const AV={
  main(D){
   const fs=D.finStats||{},fin=[['إجمالي مبيعات الكورسات',`${N(fs.total_sales||0)} جنيه`,'cp'],['إجمالي الرصيد المشحون',`${N(fs.total_recharged||0)} جنيه`,'cp'],['عدد الطلاب',N(fs.students_count??(D.students||[]).length),'stu'],['الطلبات المعلقة',N(fs.pending_count??(D.pending||[]).length),'stu']];
   const ops=[['مقالي للتصحيح',N((D.essays||[]).length),'qs'],['تيكيتات مفتوحة',N((D.allTickets||[]).filter(t=>t.status!=='closed').length),'tk']];
-  return `<div class="stats">${fin.map(([t,n,to])=>`<button class="card kpi" onclick="tab('${to}')"><b>${n}</b><span class="mu">${t}</span></button>`).join('')}</div><div class="stats" style="margin-top:14px">${ops.map(([t,n,to])=>`<button class="card kpi" onclick="tab('${to}')"><b>${n}</b><span class="mu">${t}</span></button>`).join('')}</div>`+box('إرسال إعلان للطلاب','<input id="at" placeholder="العنوان"><textarea id="ab" placeholder="نص الإعلان"></textarea><button class="btn" onclick="postNews()">نشر</button>');
+  setTimeout(loadAdminNews,0);
+  return `<div class="stats">${fin.map(([t,n,to])=>`<button class="card kpi" onclick="tab('${to}')"><b>${n}</b><span class="mu">${t}</span></button>`).join('')}</div><div class="stats" style="margin-top:14px">${ops.map(([t,n,to])=>`<button class="card kpi" onclick="tab('${to}')"><b>${n}</b><span class="mu">${t}</span></button>`).join('')}</div>`
+    +box('إرسال إعلان للطلاب','<input id="at" placeholder="العنوان"><textarea id="ab" placeholder="نص الإعلان"></textarea><button class="btn" onclick="postNews()">نشر</button><hr style="margin:16px 0;border:0;border-top:1px solid var(--bd)"><h3>الإعلانات المنشورة حالياً</h3><div id="adminNewsList"><p class="mu">جاري التحميل...</p></div>');
  },
  stu(D){const p=D.pending||[],st=D.students||[];
   return (p.length?box(`طلبات التسجيل (${p.length})`,p.map(x=>`<div class="li"><span><b>${esc(x.name)}</b><br><span class="mu">${esc(x.phone)} · ولي الأمر ${esc(x.parent_phone||'—')}</span></span><span class="row"><button class="btn s" onclick="approveStudent('${x.id}')">قبول</button><button class="btn s r" onclick="rejectStudent('${x.id}')">رفض</button></span></div>`).join('')):'')
