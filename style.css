@@ -76,3 +76,11 @@ main{padding:28px;width:100%;max-width:1200px;margin:auto}main>h1{margin-bottom:
 /* صفحات الطالب */
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.trio .card{text-align:center;padding:14px 6px}.trio b{display:block;font-size:22px;color:var(--t)}.trio span{font-size:12px}
 .lay main{padding-bottom:100px}.resume h1{font-size:24px}
+.notif-btn{position:relative;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--bd);border-radius:9px;background:var(--c);font-size:17px}
+.notif-badge{position:absolute;top:-6px;left:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;line-height:1}
+.notif-item.unread{background:color-mix(in srgb,var(--t) 8%,transparent);padding-inline:10px;border-radius:10px;margin-bottom:6px}
+.star-btn{background:none;border:0;font-size:28px;line-height:1;cursor:pointer;color:var(--bd);padding:2px;transition:transform .12s,color .12s}
+.star-btn.on{color:#f59e0b}
+.star-btn:hover{transform:scale(1.12)}
+@media(max-width:850px){#ctabs{flex-wrap:nowrap;overflow-x:auto}}
+
