@@ -1,0 +1,14 @@
+/* الصفحة الرئيسية وصفحات الزائر (مقسّم من app-views.js) */
+function landing(){
+  F={q:'',g:'الكل'};PT={base:()=>1,card:cardL};
+  const hv=TEACHER_IMAGE
+    ?`<div class="gc" style="padding:10px;text-align:center"><img src="${esc(TEACHER_IMAGE)}" alt="${esc(SITE_NAME)}" style="width:100%;max-height:420px;object-fit:cover;border-radius:12px;display:block"></div>`
+    :'';
+  return `<div class="top"><a class="logo" href="javascript:go('top')">${LG}<span>${esc(SITE_NAME)}</span></a><nav class="lnk"><a href="javascript:go('top')">الرئيسية</a><a href="javascript:go('crs')">الكورسات</a><a href="javascript:go('ct')">تواصل معنا</a></nav><div class="row"><button class="th" onclick="theme()" aria-label="الوضع الليلي">🌓</button><a class="btn ot s2" href="#/login">تسجيل الدخول</a><a class="btn s2" href="#/register">إنشاء حساب</a><button class="mn" onclick="dr(1)" aria-label="القائمة">☰</button></div></div><div class="dim" id="dim" onclick="dr(0)"></div><aside class="dr" id="dr"><a href="javascript:go('top')">🏠 الرئيسية</a><a href="javascript:go('crs')">📚 الكورسات</a><a href="javascript:go('ct')">💬 تواصل معنا</a>${socialLinks()}<hr><a class="btn ot b" href="#/login">تسجيل الدخول</a><a class="btn b" href="#/register">إنشاء حساب</a></aside>
+<div class="hero" id="top"><div><span class="tag">أهلاً بيك في ${esc(SITE_NAME)}</span><h1>${esc(HERO_TITLE)}</h1><p class="mu" style="font-size:18px">${esc(HERO_SUBTITLE)}</p><div class="row" style="margin-top:20px"><a class="btn m" href="#/register" style="font-size:18px;padding:14px 34px">اشترك دلوقتي!</a><a class="btn ot" href="#courses" onclick="document.getElementById('crs').scrollIntoView();return false" style="font-size:18px;padding:12px 28px">شوف الكورسات</a></div></div><div class="hh">${hv}</div></div>
+<div class="wrap"><div class="sec"><h2 class="rv">ليه ${esc(SITE_NAME)}؟</h2><p class="mu">كل اللي محتاجه عشان تذاكر صح</p><div class="ft2">${(state.settings.features?.map(x=>[esc(x.icon),esc(x.title),esc(x.text)])??FT).map(f=>`<div class="card hv rv"><span class="ic">${f[0]}</span><b>${f[1]}</b><p class="mu">${f[2]}</p></div>`).join('')}</div></div>
+<div class="sec" id="crs"><h2 class="rv">الكورسات</h2><p class="mu">اختار كورسك وابدأ النهاردة</p>${fbar()}<div class="grid" id="cg">${state.courses.map(cardL).join('')}</div></div>
+<div class="sec"><h2 class="rv">لوحة الشرف</h2>${leaders()}</div>
+<div class="sec"><h2 class="rv">الأسئلة الشائعة</h2>${(state.settings.faq?.map(x=>[esc(x.q),esc(x.a)])??FAQ).map(f=>`<details class="faq-item rv"><summary><span>${f[0]}</span><i aria-hidden="true"></i></summary><div class="faq-answer"><p class="mu">${f[1]}</p></div></details>`).join('')}</div>
+<div class="cta rv"><h2>جاهز تبدأ؟ سجل دلوقتي وابدأ مذاكرة</h2><a class="btn" href="#/register" style="background:#fff;color:var(--m);margin-top:14px;font-size:18px;padding:14px 34px">أنشئ حسابك مجاناً</a></div></div>${FOOT()}`;
+}
