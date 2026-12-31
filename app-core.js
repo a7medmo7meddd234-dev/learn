@@ -5,13 +5,16 @@
 
 // ==================== 1. إعدادات المنصة والتواصل ====================
 const DEFAULT_SETTINGS = {
-  site_name: 'أكاديمية التميز',
+  site_name: window.MT_CONFIG?.SITE_NAME || 'منصتنا التعليمية',
   whatsapp_number: '201000000000',
   telegram_url: 'https://t.me',
   pay_number: '',
   hero_title: 'افهم العربي صح وحقق الدرجة النهائية!',
   hero_subtitle: 'شرح مبسط، امتحانات بمؤقت، محفظة وأكواد شحن، ومتابعة لولي الأمر. كل ده في مكان واحد.',
-  teacher_image: ''
+  teacher_image: '',
+  faq: null, features: null, socials: null, grades: null,
+  require_parent: true, plan: 'basic', referral_percent: 10, points_per_pound: 10, device_bind: true,
+  country_code: '20', phone_pattern: '^01[0125][0-9]{8}$'
 };
 
 let SITE_NAME = DEFAULT_SETTINGS.site_name;
@@ -40,13 +43,17 @@ function applySettings(s) {
     pay_number: PAY_NUMBER,
     hero_title: HERO_TITLE,
     hero_subtitle: HERO_SUBTITLE,
-    teacher_image: TEACHER_IMAGE
+    teacher_image: TEACHER_IMAGE,
+    faq: cfg.faq, features: cfg.features, socials: cfg.socials, grades: cfg.grades,
+    referral_percent: cfg.referral_percent ?? 10, points_per_pound: cfg.points_per_pound ?? 10, device_bind: cfg.device_bind !== false,
+    maintenance_note: cfg.maintenance_note, auto_approve: !!cfg.auto_approve, require_parent: cfg.require_parent !== false, require_governorate: !!cfg.require_governorate,
+    plan: cfg.plan || 'basic', pay_provider: cfg.pay_provider,
+    ai_grading: cfg.ai_grading || 'suggest', wa_templates: cfg.wa_templates,
+    country_code: cfg.country_code || '20', phone_pattern: cfg.phone_pattern || DEFAULT_SETTINGS.phone_pattern
   };
-  document.title = `${SITE_NAME} | تعلم اللغة العربية`;
+  document.title = `${SITE_NAME}`;
   const og = document.querySelector('meta[property="og:title"]');
   if (og) og.setAttribute('content', SITE_NAME);
-  const tg = document.querySelector('a.tg');
-  if (tg) tg.href = TELEGRAM_URL;
 }
 
 // ==================== 2. الثوابت وحالة التطبيق ====================
@@ -56,11 +63,7 @@ const H = () => location.hash.slice(2).split('/');
 const N = n => Number(n || 0).toLocaleString('en-US');
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const AL = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const PH = /^01[0125][0-9]{8}$/;
 const PASS = 50;
-const MAXV = 3;
-const EXAM_MIN = 10;
-
 let state = {
   user: null,
   settings: { ...DEFAULT_SETTINGS },
@@ -83,8 +86,6 @@ let state = {
 };
 
 let notifCount = 0;
-let revCache = {};
-let revStars = 5;
 let pl = { t: 0, i: null, lid: null, lastSave: 0 };
 let CTAB = 'pdf';
 let noteCache = {};
@@ -99,7 +100,7 @@ const me = () => state.user;
 const toast = m => {
   const t = $('#toast');
   if (!t) return;
-  t.textContent = m;
+  t.textContent = typeof friendlyMsg === 'function' ? friendlyMsg(m) : m;
   t.classList.add('show');
   clearTimeout(toast.i);
   toast.i = setTimeout(() => t.classList.remove('show'), 3200);
@@ -118,8 +119,9 @@ const allLessons = () => Object.values(state.lessons).flat();
 const best = lid => Math.max(0, ...state.results.filter(r => r.lesson_id === lid && r.status === 'graded').map(r => Number(r.score) || 0));
 const enrolled = cid => state.enrollments.some(e => e.course_id === cid);
 const waLink = (p, t) => {
-  let n = String(p || '').replace(/\D/g, '');
-  if (n.startsWith('0')) n = '20' + n.slice(1);
+  const raw = normPhone(p), cc = state.settings.country_code;
+  let n = raw.replace(/\D/g, '');
+  if (!raw.startsWith('+') && validLocal(raw)) n = cc + n.replace(/^0/, '');
   return `https://wa.me/${n}?text=${encodeURIComponent(t || '')}`;
 };
 const theme = () => {
@@ -137,6 +139,7 @@ const ytid = u => {
   const m = String(u || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
   return m ? m[1] : '';
 };
+const gdid = u => String(u || '').match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/)?.[1] || '';
 const opts = (a, sel) => '<option value="">اختار…</option>' + a.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.title)}</option>`).join('');
 const bad = r => r.error?.message || (r.data?.ok === false ? r.data.msg : '');
 const alertM = (t, m) => modal({ t, m, y: 'تمام' });
@@ -169,20 +172,43 @@ async function fetchSettings() {
   return r;
 }
 
+// 16: كاش الكورسات والحصص حسب cache_version
+async function loadCatalog(version) {
+  const key = 'mt_cat_' + (state.user?.id || 'anon'), admin = state.user?.role === 'admin';
+  if (version && !admin) {
+    try {
+      const c = JSON.parse(localStorage.getItem(key));
+      // مهلة 6 ساعات عشان عدد الطلاب والتقييم يتحدثوا
+      if (c && c.v === version && Date.now() - c.at < 216e5) { state.courses = c.courses; state.lessons = c.lessons; return; }
+    } catch (e) {}
+  }
+  const cRes = await MT.courses();
+  if (!cRes.ok) return;
+  const lRes = await MT.lessonsFor(cRes.data.map(c => c.id));
+  state.courses = cRes.data;
+  if (!lRes.ok) return;
+  state.lessons = Object.fromEntries(cRes.data.map(c => [c.id, []]));
+  lRes.data.forEach(l => state.lessons[l.course_id]?.push(l));
+  if (version && !admin) {
+    try { localStorage.setItem(key, JSON.stringify({ v: version, at: Date.now(), courses: state.courses, lessons: state.lessons })); } catch (e) {}
+  }
+}
+
 async function syncAll(silent = false) {
-  const [, cRes, lbRes] = await Promise.all([fetchSettings(), MT.courses(), MT.leaderboard(10)]);
-  if (cRes.ok) state.courses = cRes.data || [];
+  const [sRes, lbRes] = await Promise.all([fetchSettings(), MT.leaderboard(10)]);
   if (lbRes.ok) state.leaderboard = lbRes.data || [];
-  await Promise.all(state.courses.map(async c => {
-    const lRes = await MT.lessons(c.id);
-    if (lRes.ok) state.lessons[c.id] = lRes.data || [];
-  }));
+  await loadCatalog(sRes.data?.cache_version);
+  await loadExtras();
+  if (state.user) {
+    const ex = await SB().from('exams').select('*').order('starts_at', { ascending: false }).limit(50);
+    if (!ex.error) state.exams = ex.data;
+  }
   if (state.user) {
     const [uRes, eRes, pRes, rRes, tRes, txRes] = await Promise.all([
       MT.me(), MT.myEnrollments(), MT.myProgress(), MT.myResults(), MT.myTickets(), MT.myTransactions()
     ]);
     if (uRes.ok) state.user = uRes.data;
-    if (eRes.ok) state.enrollments = eRes.data || [];
+    if (eRes.ok) state.enrollments = splitEnrollments(eRes.data || []);
     if (pRes.ok) { state.progress = {}; (pRes.data || []).forEach(p => state.progress[p.lesson_id] = p); }
     if (rRes.ok) state.results = rRes.data || [];
     if (tRes.ok) state.tickets = tRes.data || [];
@@ -232,11 +258,11 @@ function form(t, fs) {
   });
 }
 
-const FL = ['الكل', 'أولى ثانوي', 'تانية ثانوي', 'تالتة ثانوي', 'المجانية', 'الباقات'];
+const FL = () => ['الكل', ...grades(), 'المجانية', 'الباقات'];
 let F = { q: '', g: 'الكل' };
 let PT = { base: () => 1, card: () => '' };
 const fm = c => (F.g === 'الكل' || (F.g === 'المجانية' ? c.type === 'free' : F.g === 'الباقات' ? c.type === 'pack' : c.grade === F.g)) && (!F.q || ((c.title || '') + ' ' + (c.description || '') + ' ' + (c.grade || '')).includes(F.q));
-const fbar = () => `<div class="fb"><input id="sq" type="search" placeholder="🔍 دوّر على كورس بالاسم..." oninput="F.q=this.value.trim();paint()"><div class="tabs">${FL.map(x => `<a data-g="${x}" class="${F.g == x ? 'on' : ''}" href="javascript:void(0)" onclick="F.g='${x}';paint()">${x}</a>`).join('')}</div></div>`;
+const fbar = () => `<div class="fb"><input id="sq" type="search" placeholder="🔍 دوّر على كورس بالاسم..." oninput="F.q=this.value.trim();paint()"><div class="tabs">${FL().map(x => `<a data-g="${esc(x)}" class="${F.g == x ? 'on' : ''}" href="javascript:void(0)" onclick="F.g=this.dataset.g;paint()">${esc(x)}</a>`).join('')}</div></div>`;
 function paint() {
   const e = $('#cg');
   if (!e) return;
@@ -245,7 +271,7 @@ function paint() {
 }
 const go = id => { dr(0); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); };
 const dr = o => { $('#dr')?.classList.toggle('open', !!o); $('#dim')?.classList.toggle('open', !!o); };
-const FOOT = () => `<footer class="ft" id="ct"><div class="fg"><div><a class="logo" style="color:#fff">${LG}<span>${esc(SITE_NAME)}</span></a><p>منصة تعليمية لطلاب الثانوية العامة: شرح مبسط، امتحانات بمؤقت، ومتابعة مستمرة مع ولي الأمر.</p></div><div><b>روابط سريعة</b><a href="#/">الرئيسية</a><a href="#/courses/platform">الكورسات</a><a href="#/register">إنشاء حساب</a></div><div><b>الدعم الفني</b><a href="${esc(WHATSAPP_LINK)}" target="_blank" rel="noopener noreferrer">واتساب للدعم</a><a href="${esc(TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer">قناة تليجرام</a></div></div><div class="cp">جميع الحقوق محفوظة © ${esc(SITE_NAME)} ${new Date().getFullYear()} · نسخة 8</div></footer>`;
+const FOOT = () => `<footer class="ft" id="ct"><div class="fg"><div><a class="logo" style="color:#fff">${LG}<span>${esc(SITE_NAME)}</span></a><p>منصة تعليمية: شرح مبسط، امتحانات بمؤقت، ومتابعة مستمرة مع ولي الأمر.</p></div><div><b>روابط سريعة</b><a href="#/">الرئيسية</a><a href="${state.user?'#/courses/platform':"javascript:go('crs')"}">الكورسات</a><a href="#/register">إنشاء حساب</a><a href="parent.html">بوابة ولي الأمر</a></div><div><b>الدعم الفني</b><a href="${esc(WHATSAPP_LINK)}" target="_blank" rel="noopener noreferrer">واتساب للدعم</a><a href="${esc(TELEGRAM_URL)}" target="_blank" rel="noopener noreferrer">قناة تليجرام</a>${socialLinks()}</div></div><div class="cp">جميع الحقوق محفوظة © ${esc(SITE_NAME)} ${new Date().getFullYear()} · نسخة 8</div></footer>`;
 
 function cover(c) {
   if (c?.image_url) return `<img src="${esc(c.image_url)}" alt="${esc(c.title || '')}" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block">`;
@@ -255,12 +281,12 @@ function cover(c) {
 
 const cardL = c => {
   const ls = state.lessons[c.id] || [];
-  return `<div class="cc rv"><div class="cv">${cover(c)}<span class="bdg ${c.type == 'pack' ? 'gd' : ''}">${c.type == 'free' ? 'مجاني' : c.type == 'pack' ? 'باقة 🔥' : (c.rating ? '⭐ ' + c.rating : 'جديد')}</span><span class="gr">${esc(c.grade)}</span></div><b>${esc(c.title)}</b><div class="mu">⭐ ${c.rating || 'جديد'} · 👥 ${N(c.students_count)} طالب · 🎬 ${ls.length} حصة</div><div class="row sp">${c.price > 0 ? `<span class="pr">${N(c.price)} جنيه</span>` : '<span class="tag">مجاني</span>'}</div><a class="btn m" href="#/register">اشترك الآن</a></div>`;
+  return `<div class="cc rv"><div class="cv">${cover(c)}<span class="bdg ${c.type == 'pack' ? 'gd' : ''}">${c.type == 'free' ? 'مجاني' : c.type == 'pack' ? 'باقة 🔥' : 'جديد'}</span><span class="gr">${esc(c.grade)}</span></div><b>${esc(c.title)}</b><div class="mu">👥 ${N(c.students_count)} طالب · 🎬 ${ls.length} حصة</div><div class="row sp">${c.price > 0 ? `<span class="pr">${N(c.price)} جنيه</span>` : '<span class="tag">مجاني</span>'}</div><a class="btn ot" href="#/preview/${esc(c.id)}">معاينة المحتوى</a><a class="btn m" href="#/register">اشترك الآن</a></div>`;
 };
 
 function cardC(c) {
   const e = enrolled(c.id), ls = state.lessons[c.id] || [], dn = ls.filter(x => state.progress[x.id]?.is_done).length, pc = ls.length ? Math.round(dn / ls.length * 100) : 0;
-  return `<div class="cc rv"><div class="cv">${cover(c)}<span class="bdg ${c.type == 'pack' ? 'gd' : ''}">${c.type == 'free' ? 'مجاني' : c.type == 'pack' ? 'باقة 🔥' : (c.rating ? '⭐ ' + c.rating : 'جديد')}</span><span class="gr">${esc(c.grade)}</span></div><b>${esc(c.title)}</b><div class="mu">⭐ ${c.rating || 'جديد'} · 👥 ${N(c.students_count)} طالب · 🎬 ${ls.length} حصة</div><p class="mu">${esc(c.description || '')}</p><div class="row sp">${c.price > 0 ? `<span class="pr">${N(c.price)} جنيه</span>` : '<span class="tag">مجاني</span>'}${e ? `<div class="ring" style="--p:${pc}" title="تقدمك"><b>${pc}%</b></div>` : ''}</div>${e ? `<div class="pb"><i style="width:${pc}%"></i></div><a class="btn o" href="#/course/${c.id}">الدخول للكورس</a>` : `<button class="btn m" onclick="buy('${c.id}')">${c.price > 0 ? 'اشترك الآن' : 'اشترك مجاناً'}</button>`}</div>`;
+  return `<div class="cc rv"><div class="cv">${cover(c)}<span class="bdg ${c.type == 'pack' ? 'gd' : ''}">${c.type == 'free' ? 'مجاني' : c.type == 'pack' ? 'باقة 🔥' : 'جديد'}</span><span class="gr">${esc(c.grade)}</span></div><b>${esc(c.title)}</b><div class="mu">👥 ${N(c.students_count)} طالب · 🎬 ${ls.length} حصة</div><p class="mu">${esc(c.description || '')}</p><div class="row sp">${c.price > 0 ? `<span class="pr">${N(c.price)} جنيه</span>` : '<span class="tag">مجاني</span>'}${e ? `<div class="ring" style="--p:${pc}" title="تقدمك"><b>${pc}%</b></div>` : ''}</div>${e ? `<div class="pb"><i style="width:${pc}%"></i></div><a class="btn o" href="#/course/${c.id}">الدخول للكورس</a>` : `<button class="btn m" onclick="buy('${c.id}')">${c.price > 0 ? 'اشترك الآن' : 'اشترك مجاناً'}</button>`}</div>`;
 }
 
 function leaders() {
@@ -279,16 +305,17 @@ window.togglePass = (id, btn) => {
 };
 
 async function register() {
-  const n = $('#n').value.trim(), p = $('#p').value.trim(), pp = $('#pp').value.trim(), w = $('#w').value, g = $('#g')?.value || 'تالتة ثانوي';
+  const n = $('#n').value.trim(), p = normPhone($('#p').value), pp = normPhone($('#pp').value), w = $('#w').value, g = $('#g')?.value || grades()[0];
   let e = '';
   if (n.split(/\s+/).length < 3 || !/^[\u0600-\u06FF\s]+$/.test(n)) e = 'الاسم لازم ثلاثي أو رباعي بالعربي';
-  else if (!PH.test(p)) e = 'رقم الطالب لازم يبدأ بـ 010/011/012/015';
-  else if (!PH.test(pp) || pp === p) e = 'رقم ولي الأمر لازم يكون صحيح ومختلف';
+  else if (!validPhone(p)) e = 'رقم الطالب غير صحيح. من بره البلد اكتبه بـ + وكود الدولة';
+  else if ((state.settings.require_parent || pp) && (!validPhone(pp) || pp === p)) e = 'رقم ولي الأمر لازم يكون صحيح ومختلف';
   else if (w.length < 6) e = 'كلمة السر 6 حروف على الأقل';
+  else if (state.settings.require_governorate && !$('#gov')?.value.trim()) e = 'اكتب المحافظة';
   if (e) return $('#e').textContent = e;
   const btn = $('#regBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب...'; }
-  const r = await MT.signUp({ phone: p, pass: w, name: n, parent_phone: pp, grade: g });
+  const r = await MT.signUp({ phone: p, pass: w, name: n, parent_phone: pp, grade: g, governorate: $('#gov')?.value.trim() || '' });
   if (btn) { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
   if (!r.ok) {
     const el = $('#e');
@@ -302,11 +329,13 @@ async function register() {
 }
 
 async function login() {
-  const id = $('#lp').value.trim(), pw = $('#lw').value;
+  const id = normPhone($('#lp').value), pw = $('#lw').value;
   const f = m => { const e = $('#e'); e ? e.textContent = m : toast(m); };
   const btn = $('#logBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'جاري الدخول...'; }
-  const r = await MT.login(id, pw);
+  let r = await MT.login(id, pw);
+  if (r.bound && await modal({ t: 'الحساب مربوط بجهاز تاني', m: 'تقدر تفك الربط بنفسك مرة كل 30 يوم، وبعدها الطلب بيروح للإدارة.', y: 'فك الربط وادخل' }))
+    r = await MT.login(id, pw, true);
   if (btn) { btn.disabled = false; btn.textContent = 'تسجيل الدخول'; }
   if (!r.ok) return f(r.msg);
   state.user = r.data;
@@ -317,8 +346,8 @@ async function login() {
 
 async function logout() {
   await MT.logout();
-  MC = {}; T = {}; noteCache = {}; revCache = {}; autoTried = {}; notifCount = 0;
-  state.user = null; state.enrollments = []; state.progress = {}; state.notes = []; state.notifications = [];
+  MC = {}; T = {}; noteCache = {}; autoTried = {}; notifCount = 0;
+  state.user = null; state.marks = null; state.enrollments = []; state.progress = {}; state.notes = []; state.notifications = [];
   location.hash = '#/login';
 }
 
@@ -391,42 +420,50 @@ async function payReq() {
 }
 
 // ==================== 8. رفع الوسائط والصور ====================
+async function shrinkImage(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  try {
+    const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/webp', 0.8));
+    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
+    return new File([blob], 'image.webp', { type: 'image/webp' });
+  } catch (e) { return file; }
+}
+
 async function uploadMedia(file, folder, onP) {
+  file = await shrinkImage(file);
   const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
   const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const { error } = await SB().storage.from('media').upload(path, file, { contentType: file.type || undefined, upsert: false });
+  // 20: الصور العامة والملازم على R2
+  const r2 = window.MT_CONFIG.R2_UPLOAD_URL;
+  if (r2 && /^(courses|settings|pdfs)$/.test(folder)) {
+    try {
+      const token = (await SB().auth.getSession()).data.session?.access_token;
+      const res = await fetch(r2.replace(/\/$/, '') + '/upload?folder=' + folder, { method: 'PUT', headers: { authorization: 'Bearer ' + token, 'content-type': file.type }, body: file });
+      const j = await res.json();
+      if (!res.ok) return { ok: false, msg: 'فشل الرفع: ' + j.msg };
+      onP && onP(100);
+      return { ok: true, url: j.url };
+    } catch (e) { return { ok: false, msg: 'فشل الرفع، راجع الاتصال' }; }
+  }
+  const priv = /^(essays|questions)(\/|$)/.test(folder), bucket = priv ? 'exams' : 'media';
+  const { error } = await SB().storage.from(bucket).upload(path, file, { contentType: file.type || undefined, upsert: false });
   if (error) return { ok: false, msg: 'فشل الرفع: ' + error.message };
   onP && onP(100);
-  return { ok: true, url: SB().storage.from('media').getPublicUrl(path).data.publicUrl };
+  return { ok: true, url: priv ? 'private:' + path : SB().storage.from('media').getPublicUrl(path).data.publicUrl };
 }
 
 function qText(t) {
   const s = String(t || '');
-  const im = [...s.matchAll(/\[img\](https:\/\/[^\s\[]+)\[\/img\]/g)].map(m => `<img src="${esc(m[1])}" alt="" loading="lazy" style="max-width:100%;border-radius:12px;display:block;margin:10px 0">`);
+  const im = [...s.matchAll(/\[img\]((?:https:\/\/|private:)[^\s\[]+)\[\/img\]/g)].map(m => `<img ${m[1].startsWith('private:') ? `data-priv="${esc(m[1].slice(8))}"` : `src="${esc(m[1])}"`} alt="" loading="lazy" style="max-width:100%;border-radius:12px;display:block;margin:10px 0">`);
   return esc(s.replace(/\[img\].+?\[\/img\]/g, '').trim()) + im.join('');
 }
 
-async function essayImg(lid, qid, inp) {
-  const f = inp.files[0];
-  if (!f) return;
-  toast('جاري رفع الصورة...');
-  const up = await uploadMedia(f, 'essays/' + state.user.id);
-  if (!up.ok) return toast(up.msg);
-  const d = (state.drafts[lid] = state.drafts[lid] || {});
-  d[qid] = ((d[qid] || '') + ' [img]' + up.url + '[/img]').trim();
-  saveEx(lid);
-  toast('تم رفع الصورة ✅');
-  render();
-}
 
 // ==================== 9. قاعة المذاكرة، الفيديو، الملاحظات، والتقييمات ====================
-function vt(v) {
-  const l = allLessons().find(x => x.id === pl.lid);
-  if (!l || !v.duration || Date.now() - (vt.l || 0) < 1000) return;
-  vt.l = Date.now();
-  pl.t = v.currentTime / v.duration * (l.duration * 60);
-  tick(0);
-}
 function fin() {
   const l = allLessons().find(x => x.id === pl.lid);
   if (!l) return;
@@ -455,69 +492,6 @@ function tick(sp) {
   if (pl.t >= durSec) { clearInterval(pl.i); pl.i = null; }
 }
 const play = sp => { clearInterval(pl.i); pl.i = setInterval(() => tick(sp), 1000); };
-
-function guard() {
-  const box = $('.pl'), lid = pl.lid;
-  const url = state.curMedia?.video_url || '';
-  if (box && /^https:\/\/iframe\.mediadelivery\.net\/embed\//.test(url)) {
-    const wm = box.querySelector('.wm');
-    box.innerHTML = '';
-    if (wm) box.append(wm);
-    box.parentElement.insertAdjacentHTML('beforeend', '<button class="btn s" style="margin-top:8px" onclick="fin()">أنهيت المشاهدة</button>');
-    MT.sb.functions.invoke('video-token', { body: { lessonId: lid } }).then(r => {
-      if (!box.isConnected) return;
-      box.insertAdjacentHTML('beforeend', `<iframe src="${esc(r.data?.url || url)}" allow="autoplay;encrypted-media"></iframe><button class="btn s fs">⛶</button>`);
-      box.querySelector('.fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen ? box.requestFullscreen() : box.classList.toggle('full');
-    });
-    return;
-  }
-  const id = ytid(url), l = allLessons().find(x => x.id === lid);
-  q$('.pl video').forEach(v => { v.setAttribute('controlsList', 'nodownload'); v.disablePictureInPicture = true; });
-  if (!box || !id || !l) return;
-  q$('button[onclick="fin()"]').forEach(b => b.remove());
-  const f = box.querySelector('iframe');
-  if (!f) return;
-  f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
-  f.removeAttribute('allowfullscreen');
-  f.id = 'yp';
-  f.src = `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1&controls=1&fs=0&rel=0&hl=en&playsinline=1&origin=${location.origin}`;
-  box.insertAdjacentHTML('beforeend', '<div class="blk top-b"></div><div class="blk logo-b"></div><div class="blk end-b" hidden></div><button class="btn s fs">⛶</button>');
-  box.querySelector('.fs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen ? box.requestFullscreen() : box.classList.toggle('full');
-  const make = () => {
-    if (!box.isConnected) return;
-    const p = new YT.Player(f, {
-      events: {
-        onReady() {
-          const from = pl.t / (l.duration * 60);
-          if (from > 0 && from < 0.95) { p.seekTo(from * p.getDuration(), true); p.pauseVideo(); }
-          const i = setInterval(() => {
-            if (!box.isConnected) return clearInterval(i);
-            if (p.getPlayerState() !== 1 || !p.getDuration()) return;
-            pl.t = p.getCurrentTime() / p.getDuration() * l.duration * 60;
-            tick(0);
-          }, 1000);
-        },
-        onStateChange(e) {
-          const v = p.getVideoData().video_id;
-          if (v && v !== id) { p.loadVideoById(id, pl.t / (l.duration * 60) * (p.getDuration() || 0)); return; }
-          const c = box.querySelector('.end-b'), end = e.data === 0;
-          c.hidden = !end && e.data !== 2;
-          c.classList.toggle('paused', !end);
-          c.textContent = end ? 'إعادة التشغيل' : '▶ كمّل المشاهدة';
-          c.onclick = () => { if (end) p.seekTo(0); p.playVideo(); };
-        }
-      }
-    });
-  };
-  if (window.YT?.Player) return make();
-  window.onYouTubeIframeAPIReady = make;
-  if (!$('#yta')) {
-    const s = document.createElement('script');
-    s.id = 'yta';
-    s.src = 'https://www.youtube.com/iframe_api';
-    document.head.append(s);
-  }
-}
 
 function lessonNotesHTML(lid) {
   const list = noteCache[lid] || [];
@@ -562,70 +536,17 @@ async function delLessonNote(noteId, lid) {
   toast('تم حذف الملاحظة');
 }
 
-function reviewsListHTML(cid) {
-  const list = revCache[cid] || [];
-  if (!list.length) return '<p class="mu">لا توجد تقييمات لهذا الكورس بعد. كن أول من يقيّم!</p>';
-  const avg = (list.reduce((s, x) => s + Number(x.stars || 0), 0) / list.length).toFixed(1);
-  return `<div class="row sp" style="margin-bottom:10px"><b>متوسط التقييم: ⭐ ${avg} / 5</b><span class="tag">${list.length} تقييم</span></div>`
-    + list.map(r => `
-      <div class="li" style="align-items:flex-start;flex-direction:column;gap:4px">
-        <div class="row sp" style="width:100%">
-          <span>${'⭐'.repeat(Math.max(1, Math.min(5, Number(r.stars) || 5)))}</span>
-          <small class="mu">${r.created_at ? new Date(r.created_at).toLocaleDateString('ar-EG') : ''}</small>
-        </div>
-        ${r.comment ? `<div class="mu" style="white-space:pre-wrap">${esc(r.comment)}</div>` : ''}
-      </div>
-    `).join('');
-}
-
-async function loadCourseReviews(cid) {
-  if (!cid) return;
-  const r = await MT.courseReviews(cid);
-  if (r.ok) revCache[cid] = r.data || [];
-  const box = $('#reviewsList');
-  if (box && box.dataset.cid === cid) box.innerHTML = reviewsListHTML(cid);
-}
-
-function setRevStars(n) {
-  revStars = n;
-  q$('#revStars .star-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.s) <= n));
-}
-
-async function submitCourseReview(cid) {
-  const cmt = $('#revComment')?.value.trim() || null;
-  const btn = $('#revSaveBtn');
-  if (btn) { btn.disabled = true; btn.textContent = 'جاري الحفظ...'; }
-  const r = await MT.rateCourse(cid, revStars, cmt);
-  if (btn) { btn.disabled = false; btn.textContent = 'إرسال التقييم'; }
-  if (!r.ok) return toast(r.msg);
-  toast('شكراً لك! تم حفظ تقييمك ⭐');
-  await loadCourseReviews(cid);
-}
-
 function courseTabBody(l, m, tabName) {
   if (!l) return '<p class="mu">اختر حصة من القائمة الجانبية لعرض محتواها.</p>';
   if (tabName === 'pdf') {
     return m?.pdf_url
-      ? `<div class="row sp" style="padding:6px 0"><div><b>📄 ملزمة الحصة (PDF)</b><p class="mu" style="font-size:14px">حمّل المذكرة وتابع الشرح منها خطوة بخطوة.</p></div><a class="btn" href="${esc(m.pdf_url)}" target="_blank" rel="noopener noreferrer">تحميل الملزمة PDF</a></div>`
+      ? `<button class="btn" onclick="openPdf(state.curMedia?.pdf_url)">📄 فتح الملزمة</button>`
       : '<p class="mu">لا توجد ملزمة PDF مرفقة لهذه الحصة حالياً.</p>';
   }
   if (tabName === 'exam') {
     const bs = best(l.id);
     const need = Number(l.min_score || PASS);
     return `<div class="row sp" style="padding:6px 0"><div><b>📝 الواجب / الامتحان على الحصة</b><p class="mu" style="font-size:14px">${bs ? `أعلى درجة حققتها: <b class="${bs >= need ? 'ok' : 'err'}">${bs}%</b> · ` : ''}درجة النجاح لفتح الحصة التالية: ${need}%</p></div><button class="btn m" onclick="examStart('${l.id}')">ابدأ الواجب / الامتحان</button></div>`;
-  }
-  if (tabName === 'reviews') {
-    return `<div>
-      <div style="margin-bottom:14px">
-        <b>قيّم هذا الكورس:</b>
-        <div id="revStars" class="row" style="gap:4px;margin:8px 0">
-          ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star-btn ${n <= revStars ? 'on' : ''}" data-s="${n}" onclick="setRevStars(${n})">★</button>`).join('')}
-        </div>
-        <textarea id="revComment" rows="2" placeholder="اكتب رأيك في الكورس (اختياري)"></textarea>
-        <button id="revSaveBtn" class="btn" onclick="submitCourseReview('${l.course_id}')">إرسال التقييم</button>
-      </div>
-      <div id="reviewsList" data-cid="${l.course_id}">${reviewsListHTML(l.course_id)}</div>
-    </div>`;
   }
   const curMin = Math.max(0, Math.floor((pl.t || 0) / 60));
   return `<div>
@@ -646,76 +567,15 @@ function setCTab(tabName, lid) {
   const panel = $('#cpanel');
   if (panel) panel.innerHTML = courseTabBody(l, m, tabName);
   if (tabName === 'notes' && lid) loadLessonNotes(lid);
-  if (tabName === 'reviews' && l) loadCourseReviews(l.course_id);
 }
 
 // ==================== 10. الامتحانات، الدعم الفني، والإشعارات ====================
-const exKey = l => 'mt_ex_' + state.user.id + '_' + l;
-const saveEx = l => localStorage.setItem(exKey(l), JSON.stringify({ t: state.examStart[l], d: state.drafts[l] || {} }));
-
-function qn(lid) {
-  const d = state.drafts[lid] || {}, qs = state.examQs[lid] || [];
-  let n = 0;
-  qs.forEach((q, i) => {
-    const ok = q.type === 'essay' ? !!String(d[q.id] || '').trim() : d[q.id] !== undefined;
-    n += ok ? 1 : 0;
-    const e = $('#qn' + i);
-    if (e) e.classList.toggle('dn', ok);
-  });
-  const p = $('#qp'), c = $('#qc');
-  if (p) p.style.width = (qs.length ? n / qs.length * 100 : 0) + '%';
-  if (c) c.textContent = 'تم حل ' + n + ' من ' + qs.length + ' سؤال';
-}
-
-function showQ(n) {
-  const a = document.querySelectorAll('.card.q');
-  CQ = Math.max(0, Math.min(a.length - 1, n));
-  a.forEach((e, i) => e.style.display = i === CQ ? '' : 'none');
-}
-
-function findS(v) {
-  SQ = v;
-  document.querySelectorAll('#stt [data-s]').forEach(r => r.hidden = !r.dataset.s.includes(v.trim()));
-}
-
-async function examStart(lid) {
-  const qRes = await MT.examQuestions(lid);
-  if (!qRes.ok || !qRes.data.length) return toast('الواجب لسه متضافش');
-  state.examQs[lid] = qRes.data;
-  const x = JSON.parse(localStorage.getItem(exKey(lid)) || 'null');
-  if (x) { state.examStart[lid] = x.t; state.drafts[lid] = x.d; }
-  if (!state.examStart[lid]) state.examStart[lid] = Date.now();
-  saveEx(lid);
-  CQ = 0;
-  location.hash = '#/exam/' + lid;
-}
-
-function pick(lid, qid, idx) {
-  (state.drafts[lid] = state.drafts[lid] || {})[qid] = idx;
-  saveEx(lid);
-  document.querySelectorAll('.q_' + qid + ' .op').forEach((b, j) => b.classList.toggle('on', j === idx));
-  qn(lid);
-}
-
-function essay(lid, qid, val) {
-  (state.drafts[lid] = state.drafts[lid] || {})[qid] = val;
-  saveEx(lid);
-  qn(lid);
-}
-
-async function submit(lid) {
-  if (!state.examStart[lid]) return;
-  const ans = state.drafts[lid] || {};
-  clearInterval(window.xt);
-  const r = await MT.submitExam(lid, ans);
-  if (!r.ok) return toast(r.msg);
-  localStorage.removeItem(exKey(lid));
-  delete state.examStart[lid];
-  delete state.drafts[lid];
-  await syncAll(true);
-  toast(r.data.status === 'pending_review' ? 'تم التسليم. المقالي في انتظار التصحيح' : 'تم التسليم: ' + r.data.score + '%');
-  const latest = state.results.find(x => x.lesson_id === lid);
-  location.hash = latest ? '#/review/' + latest.id : '#/account/results';
+function findS(v){
+  SQ=v;clearTimeout(window.findT);
+  window.findT=setTimeout(async()=>{
+    PG.stu=0;T.students=0;await loadAdminData(true);render();
+    const i=$('#sq_s');if(i){i.focus();i.setSelectionRange(SQ.length,SQ.length)}
+  },450);
 }
 
 async function grade(resId) {
@@ -817,4 +677,29 @@ async function sendStudentNotif(id, name) {
   const r = await MT.admin.notify(id, o.title, o.body);
   if (!r.ok) return toast(r.msg);
   toast('تم إرسال الإشعار للطالب ✅');
+}
+
+addEventListener('offline', () => toast('النت فصل. ماتقفلش الصفحة'));
+addEventListener('online', () => toast('النت رجع'));
+
+// 56: تصغير القائمة الجانبية
+function miniSide() {
+  const on = document.documentElement.classList.toggle('mini');
+  try { localStorage.setItem('mt_mini', on ? '1' : ''); } catch (e) {}
+}
+try { if (localStorage.getItem('mt_mini')) document.documentElement.classList.add('mini'); } catch (e) {}
+
+// 40: زر واتساب عائم
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a.wa');
+  if (!a) return;
+  e.preventDefault();
+  window.open(WHATSAPP_LINK + waText(), '_blank', 'noopener');
+});
+
+// 73: ترتيب ثابت لكل طالب للاختيارات
+function mix(s) {
+  let h = 2166136261;
+  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return h >>> 0;
 }

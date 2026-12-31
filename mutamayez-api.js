@@ -16,15 +16,14 @@
    كل الدوال بترجّع { ok, msg, data } عشان الفرونت يتعامل معاها بنفس الشكل.
    ===================================================================== */
 
-const SUPABASE_URL = 'https://qqtutehokzjbyosdoftj.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_rCqrFKCYBd0b1fM1whryvA_qnP7gkBk';
+const CFG = window.MT_CONFIG;
 
 const MT = (() => {
-  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 
   // ---------- أدوات داخلية ----------
-  const fakeEmail = (phone) => `${String(phone).trim()}@mutamayez.app`;
-  const isPhone = (p) => /^01[0125][0-9]{8}$/.test(String(p).trim());
+  const fakeEmail = (phone) => `${String(phone).trim()}@${CFG.EMAIL_DOMAIN}`;
+  const isPhone = (p) => validPhone(p); // حسب إعدادات المنصة
 
   const ok = (data = null) => ({ ok: true, data });
   const fail = (msg) => ({ ok: false, msg });
@@ -37,6 +36,7 @@ const MT = (() => {
     if (/Password should be at least/i.test(m)) return 'الباسورد لازم 6 حروف أو أكتر';
     if (/phone_format/i.test(m)) return 'رقم الموبايل غير صحيح';
     if (/network|fetch/i.test(m)) return 'مشكلة في الاتصال، جرّب تاني';
+    window.Sentry?.captureMessage('api: ' + m);
     return 'حصل خطأ، جرّب تاني';
   }
 
@@ -58,28 +58,48 @@ const MT = (() => {
   const uid = async () => (await sb.auth.getUser()).data.user?.id || null;
 
   // ---------- الجهاز الواحد ----------
-  const DEVICE_KEY = 'mt_device_id';
-  function deviceId() {
-    let d = localStorage.getItem(DEVICE_KEY);
-    if (!d) {
-      d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
-      localStorage.setItem(DEVICE_KEY, d);
-    }
-    return d;
+  // بصمة المتصفح: من خصائص الجهاز، من غير أي تخزين
+  let fpPromise = null;
+  function fingerprint() {
+    return fpPromise || (fpPromise = (async () => {
+      const parts = [navigator.platform, navigator.languages?.join(), navigator.hardwareConcurrency, navigator.deviceMemory,
+        navigator.maxTouchPoints, Math.max(screen.width, screen.height), Math.min(screen.width, screen.height), screen.colorDepth,
+        Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.userAgent.replace(/[\d._]+/g, '')];
+      try {
+        const c = document.createElement('canvas'), x = c.getContext('2d');
+        x.font = '16px serif'; x.fillStyle = '#069'; x.fillText('mt-fp أبجد 123', 2, 20);
+        parts.push(c.toDataURL());
+        const gl = document.createElement('canvas').getContext('webgl');
+        const d = gl?.getExtension('WEBGL_debug_renderer_info');
+        parts.push(d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER));
+      } catch (e) {}
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts.join('|'))));
+      const x = [...h.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('');
+      return x.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+    })());
   }
 
-  let deviceTimer = null;
-  function watchDevice(onKicked) {
-    clearInterval(deviceTimer);
-    deviceTimer = setInterval(async () => {
-      const { data } = await sb.rpc('is_current_device', { p_device: deviceId() });
-      if (data === false) {
-        clearInterval(deviceTimer);
-        await sb.auth.signOut();
-        onKicked && onKicked();
-      }
-    }, 60000); // كل دقيقة
+  let deviceTimer = null, kickCb = null;
+  async function checkDevice() {
+    const { data, error } = await sb.rpc('mt_check_device', { p_fp: await fingerprint() });
+    if (error || data !== false) return true;
+    await kick();
+    return false;
   }
+  async function kick() {
+    clearInterval(deviceTimer);
+    await sb.auth.signOut();
+    kickCb && kickCb();
+  }
+  function watchDevice(onKicked) {
+    kickCb = onKicked || kickCb;
+    clearInterval(deviceTimer);
+    deviceTimer = setInterval(checkDevice, 20000);
+  }
+  document.addEventListener('visibilitychange', async () => {
+    if (!document.hidden && (await sb.auth.getSession()).data.session) checkDevice();
+  });
+  const logViolation = (lessonId, kind) => sb.rpc('log_exam_violation', { p_lesson_id: lessonId, p_kind: kind }).then(() => {});
 
   // ---------- الحساب ----------
   async function signUp({ phone, pass, name, parent_phone, grade, governorate }) {
@@ -88,17 +108,20 @@ const MT = (() => {
     if (!name || name.trim().length < 3) return fail('اكتب اسمك الثلاثي');
     if (!pass || pass.length < 6) return fail('الباسورد لازم 6 حروف أو أكتر');
 
+    const lic = await sb.rpc('mt_license_ok');
+    if (lic.data === false) return fail('التسجيل متوقف حالياً، تواصل مع إدارة المنصة');
+
     const { error } = await sb.auth.signUp({
       email: fakeEmail(phone),
       password: pass,
-      options: { data: { phone: phone.trim(), name: name.trim(), parent_phone, grade, governorate } },
+      options: { data: { phone: phone.trim(), name: name.trim(), parent_phone, grade, governorate, ref: refFromUrl() || document.getElementById('rf')?.value.trim() || '' } },
     });
     if (error) return fromErr(error);
     await sb.auth.signOut();
     return fail('✨ تم استلام بياناتك بنجاح، وحسابك الآن قيد المراجعة وسيتم تفعيله في أقرب وقت ممكن ⏳');
   }
 
-  async function login(phone, pass) {
+  async function login(phone, pass, unbind = false) {
     if (!isPhone(phone)) return fail('رقم الموبايل غير صحيح');
     const { error } = await sb.auth.signInWithPassword({ email: fakeEmail(phone), password: pass });
     if (error) return fromErr(error);
@@ -113,7 +136,20 @@ const MT = (() => {
       await sb.auth.signOut();
       return fail('الحساب موقوف، كلّم الدعم');
     }
-    await sb.rpc('claim_device', { p_device: deviceId() }); // الجهاز ده بقى هو الفعّال
+    const claim = await sb.rpc('mt_claim_device', { p_fp: await fingerprint() }); // الجهاز ده بقى هو الفعّال
+    if (claim.error) { await sb.auth.signOut(); return fromErr(claim.error); }
+    if (claim.data === false) {
+      let msg = 'الحساب مربوط بجهاز تاني';
+      if (unbind) {
+        const u = await sb.rpc('mt_unbind_self');
+        if (u.data?.ok) await sb.rpc('mt_claim_device', { p_fp: await fingerprint() });
+        else msg = u.data?.msg || 'تعذر فك الربط';
+        if (u.data?.ok) { watchDevice(); return prof; }
+      }
+      await sb.auth.signOut();
+      return { ...fail(msg), bound: !unbind };
+    }
+    watchDevice();
     return prof;
   }
 
@@ -131,14 +167,11 @@ const MT = (() => {
 
   // استرجاع الجلسة عند فتح الصفحة (استخدمها في بداية كل صفحة)
   async function restore(onKicked) {
+    kickCb = onKicked;
     const { data } = await sb.auth.getSession();
     if (!data.session) return fail('مش مسجل دخول');
-    const { data: still } = await sb.rpc('is_current_device', { p_device: deviceId() });
-    if (still === false) {
-      await sb.auth.signOut();
-      return fail('الحساب اتفتح من جهاز تاني');
-    }
-    watchDevice(onKicked);
+    if (!await checkDevice()) return fail('الحساب اتفتح من جهاز تاني');
+    watchDevice();
     const mm = await me();
     if (mm.ok && (mm.data.is_banned || !mm.data.is_approved)) { await sb.auth.signOut(); return fail('الحساب موقوف أو غير مفعّل'); }
     return mm;
@@ -165,20 +198,42 @@ const MT = (() => {
   const lessons = (courseId) =>
     query(sb.from('lessons').select('*').eq('course_id', courseId).order('sort_order'));
   const myEnrollments = async () =>
-    query(sb.from('enrollments').select('course_id, source, created_at').eq('user_id', await uid()));
+    query(sb.from('enrollments').select('course_id, source, created_at, expires_at').eq('user_id', await uid()));
   const myProgress = async () =>
     query(sb.from('progress').select('*').eq('user_id', await uid()));
   const bundleCourses = (bundleId) =>
     query(sb.from('course_bundles').select('course_id').eq('bundle_id', bundleId));
 
+  // 17: كل حصص الكورسات في طلب واحد (على دفعات 1000 بس لو كتير)
+  async function fetchAll(make) {
+    let out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await make().range(from, from + 999);
+      if (error) return fromErr(error);
+      out = out.concat(data);
+      if (data.length < 1000) return ok(out);
+    }
+  }
+  const lessonsFor = (ids) => ids.length
+    ? fetchAll(() => sb.from('lessons').select('*').in('course_id', ids).order('sort_order').order('id'))
+    : Promise.resolve(ok([]));
+
   // ---------- المحفظة والشراء ----------
-  const redeem = (code) => rpc('redeem_voucher', { p_code: code });
-  const buyCourse = (courseId, coupon = null) => rpc('buy_course', { p_course_id: courseId, p_coupon: coupon });
-  const myTransactions = async () =>
-    query(sb.from('transactions').select('*').eq('user_id', await uid()).order('created_at', { ascending: false }).limit(100));
+  const redeem = (code) => rpc('redeem_voucher_safe', { p_code: code });
+  const buyCourse = async (courseId, coupon = null) => {
+    await sb.rpc('mt_clear_expired', { p_course_id: String(courseId) }); // تجديد اشتراك منتهي
+    if (window.MT_CENTER?.(courseId)) return rpc('mt_buy', { p_kind: 'course', p_id: String(courseId) });
+    return rpc('buy_course_safe', { p_course_id: String(courseId), p_coupon: coupon });
+  };
+  const myTransactions = async (from = 0) =>
+    query(sb.from('transactions').select('*').eq('user_id', await uid()).order('created_at', { ascending: false }).range(from, from + 19));
 
   // ---------- الفصل الدراسي ----------
-  const openLesson = (lessonId) => rpc('open_lesson', { p_lesson_id: lessonId });
+  const openLesson = async (lessonId) => {
+    const r = await rpc('open_lesson_safe', { p_lesson_id: lessonId, p_fp: await fingerprint() });
+    if (r.data?.kicked) await kick();
+    return r;
+  };
 
   // استخدمها كل 15 ثانية أثناء تشغيل الفيديو (ومرة عند الإغلاق)
   const saveProgress = async (lessonId, seconds) => {
@@ -190,12 +245,14 @@ const MT = (() => {
   const examQuestions = (lessonId) =>
     query(sb.from('questions_public').select('*').eq('lesson_id', lessonId).order('sort_order'));
 
+  const startExam = (lessonId) => rpc('start_exam', { p_lesson_id: lessonId });
+
   // answers مثال: { 12: 2, 13: 0, 14: 'إجابة مقالية' }  (المفتاح = id السؤال)
-  const submitExam = (lessonId, answers) => rpc('submit_exam', { p_lesson_id: lessonId, p_answers: answers });
+  const submitExam = (lessonId, answers) => rpc('submit_exam_safe', { p_lesson_id: lessonId, p_answers: answers });
 
   const myResults = async (lessonId) => {
     let q = sb.from('exam_results')
-      .select('id, lesson_id, attempt_no, score, status, got_points, total_points, created_at')
+      .select('id, lesson_id, exam_id, attempt_no, score, status, got_points, total_points, created_at, started_at, duration_sec, solved, total_q, ai_feedback')
       .eq('user_id', await uid()).order('created_at', { ascending: false });
     if (lessonId) q = q.eq('lesson_id', lessonId);
     return query(q);
@@ -232,10 +289,6 @@ const MT = (() => {
     query(sb.from('ticket_messages').insert({ ticket_id: ticketId, sender_id: await uid(), sender_role: role, body }).select().single());
 
   // ---------- تقييمات / إشعارات / إعلانات / لوحة الشرف ----------
-  const rateCourse = async (courseId, stars, comment = null) =>
-    query(sb.from('reviews').upsert({ user_id: await uid(), course_id: courseId, stars, comment }));
-  const courseReviews = (courseId) =>
-    query(sb.from('reviews').select('stars, comment, created_at').eq('course_id', courseId).order('created_at', { ascending: false }).limit(30));
 
   const notifications = async () =>
     query(sb.from('notifications').select('*').eq('user_id', await uid()).order('created_at', { ascending: false }).limit(50));
@@ -247,10 +300,35 @@ const MT = (() => {
 
   // ---------- الأدمن (كلها بتتحقق من الصلاحية على السيرفر) ----------
   const admin = {
-    students: (search = '') => {
-      let q = sb.from('profiles').select('*').eq('role', 'student').order('created_at', { ascending: false }).limit(1000);
-      if (search) q = q.or(`name.ilike.%${search}%,phone.ilike.%${search}%,student_code.ilike.%${search}%`);
-      return query(q);
+    // 24: صفحة واحدة من السيرفر مع العدد الكلي
+    page: async (table, select, page, size, filter = (q) => q) => {
+      const { data, count, error } = await filter(sb.from(table).select(select, { count: 'exact' }))
+        .order('created_at', { ascending: false }).range(page * size, page * size + size - 1);
+      return error ? fromErr(error) : ok({ rows: data, count });
+    },
+    studentsPage: (search, page, size = 50, f = {}) => {
+      const s = String(search || '').replace(/[,()%*\\]/g, ' ').trim();
+      return admin.page('profiles', '*', page, size, (q) => {
+        q = q.eq('role', 'student').eq('is_approved', true);
+        if (f.grade) q = q.eq('grade', f.grade);
+        if (f.governorate) q = q.ilike('governorate', `%${f.governorate.replace(/[%_]/g, '')}%`);
+        if (f.banned) q = q.eq('is_banned', true);
+        return s ? q.or(['name', 'phone', 'student_code', 'grade', 'governorate'].map((c) => `${c}.ilike.%${s}%`).join(',')) : q;
+      });
+    },
+    pendingStudents: () =>
+      query(sb.from('profiles').select('*').eq('role', 'student').not('is_approved', 'is', true).order('created_at').limit(100)),
+    // للتصدير والعمليات الجماعية بس
+    allStudents: () =>
+      fetchAll(() => sb.from('profiles').select('*').eq('role', 'student').eq('is_approved', true).order('created_at').order('id')),
+    byIds: async (ids) => {
+      let out = [];
+      for (let i = 0; i < ids.length; i += 200) {
+        const r = await query(sb.from('profiles').select('*').in('id', ids.slice(i, i + 200)));
+        if (!r.ok) return r;
+        out = out.concat(r.data);
+      }
+      return ok(out);
     },
     generateVouchers: (count, value, batchName) =>
       rpc('admin_generate_vouchers', { p_count: count, p_value: value, p_batch_name: batchName }),
@@ -309,14 +387,14 @@ const MT = (() => {
   };
 
   return {
-    sb, signUp, login, logout, me, restore, updateProfile, changePassword,
-    courses, lessons, myEnrollments, myProgress, bundleCourses,
+    sb, fingerprint, checkDevice, logViolation, signUp, login, logout, me, restore, updateProfile, changePassword,
+    courses, lessons, lessonsFor, myEnrollments, myProgress, bundleCourses,
     redeem, buyCourse, myTransactions,
     openLesson, saveProgress,
-    examQuestions, submitExam, myResults, reviewResult,
+    examQuestions, startExam, submitExam, myResults, reviewResult,
     notes, addNote, deleteNote,
     myTickets, openTicket, ticketMessages, sendTicketMessage,
-    rateCourse, courseReviews, notifications, markNotificationsRead, announcements, leaderboard,
+    notifications, markNotificationsRead, announcements, leaderboard,
     admin,
   };
 })();
